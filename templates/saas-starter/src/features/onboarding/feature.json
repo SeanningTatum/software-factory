@@ -1,0 +1,14 @@
+{
+  "name": "onboarding",
+  "title": "Onboarding",
+  "description": "A durable onboarding Cloudflare Workflow, built on the workflows block, whose steps run in the order a state machine sets.",
+  "requires": ["workflows"],
+  "bindings": [
+    {
+      "type": "workflow",
+      "binding": "ONBOARDING_WORKFLOW",
+      "name": "{project}-onboarding{suffix}",
+      "class_name": "OnboardingWorkflow"
+    }
+  ]
+}
