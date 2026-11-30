@@ -1,6 +1,6 @@
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { describe, expect, it, vi } from "vitest";
-import { LoggerLayer } from "#/features/core/observability/api/log.ts";
+import { LoggerLayer } from "#/blocks/observability/api/log.ts";
 import { NotFound, PublicError, RateLimited } from "./errors.ts";
 import { requestInfoFrom } from "./request.ts";
 import { describeFailure, type EdgeContext, runEffect, runResponse } from "./run-effect.ts";
