@@ -2,7 +2,7 @@
 
 ## Product
 
-A software factory starter built on Cloudflare, for solo developers who want a sensible factory from the start instead of treating each project as bespoke work; the name is a working name ("software factory", or closer, "cf-saas-software-factory starter"), and the founder is not affiliated with Cloudflare.
+A production-grade software factory starter built on Cloudflare, for developers who want a sensible factory from the start instead of treating each project as bespoke work; the name is a working name ("software factory", or closer, "cf-saas-software-factory starter"), and the founder is not affiliated with Cloudflare.
 
 ## Problem
 
@@ -10,11 +10,11 @@ People vibe code, or cannot build their own software factory because the effort 
 
 ## Persona
 
-Solo developer. Alone, at a laptop, with a new idea, building their own SaaS ideas and client work for others. Wants a software factory to start from: set up once, reuse every idea. What stops them: they have nothing to build on top of.
+Developer. Any developer, not only solo ones. At a laptop, with a new idea, building their own SaaS ideas and client work for others, both equally. Wants a software factory to start from: set up once, reuse every idea. The harness is optional, so they need not use Claude Code. What stops them: they have nothing to build on top of.
 
 ## Core scenario
 
-A solo developer has an app idea and starts a SaaS, every time they have one. They need the latest and greatest tools and workflows. Today they search GitHub links and invoke each skill by hand. Done: they initialize their own factory and get to work.
+A developer has an app idea, their own or a client's, and starts a SaaS, every time they have one. They need the latest and greatest tools and workflows. Today they search GitHub links and invoke each skill by hand. Done: they initialize their own factory and get to work.
 
 ## Also affected
 
@@ -22,7 +22,7 @@ Teammates, on the developer experience side: they should find it clear. Users of
 
 ## Not for
 
-Anyone not on Cloudflare. A developer with no Cloudflare account yet is fine.
+Anyone who will not deploy on Cloudflare. A developer who hosts elsewhere today but will deploy there is fine, and so is one with no Cloudflare account yet.
 
 ## Feel
 
@@ -47,11 +47,14 @@ Earns by: free and open source; the return is faster client work for us, meaning
 
 - People want a whole factory, not single skills. Not proven.
 - Others share the problem. The evidence is the founder's own repeated pain, and multiple enterprise projects where business people and developers hit it too.
+- The starter is production grade. The founder has made production software for 8 years and built on a simpler version of this.
 - A factory that is proven and eval'd gives high quality, predictable designs and code. Not proven: one workflow has saved test outputs so far, and nothing tests designs.
+- The workflows can run in any AI coding tool through shared files. Not proven.
 
 ## Open
 
 - Product: the name is not fixed.
+- Product: how the workflows work in tools other than Claude Code, and which tools, is not said. The harness is built for Claude Code today.
 - Problem: vibe coders and business people are named as having the problem, but whether they are users is not said.
 - Goals: no stop point is set for February 2027; nothing says what result means change course.
 - Goals: "fewer bugs, more production ready" has no measure.
@@ -60,5 +63,6 @@ Earns by: free and open source; the return is faster client work for us, meaning
 - Goals: 5 outside repos by February 2027 and 5 outsider examples by November 2027 are the same number nine months apart, and 2 to 3 examples of ours against 3 barely differ; one target may be too low. It is not said if an outside repo and an outsider example are the same.
 - Anti-goals: no reason is given for never building a hosted or paid version.
 - Assumptions: no test is set for whether people want a whole factory.
+- Assumptions: "production grade" has no stated test, and the founder's 8 years are the only evidence given.
 
-Agreed 2026-11-27
+Agreed 2026-11-30
