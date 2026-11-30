@@ -34,6 +34,7 @@ shadcn/ui components, the cn helper, useHydrated, and the site footer.
 <!-- Newest first, one line each: - YYYY-MM-DD — <what changed>. (<commit sha or PR URL>) -->
 
 - 2026-11-30 — Moved to `src/blocks/<name>/`: shipped blocks now live flat there, with no `core/` group.
+- 2026-11-30 — The nav wordmark is the Chimney Cursor mark, a factory whose chimney is an orange text cursor, in place of the crate, and the typefaces are Chivo and Chivo Mono, self-hosted, in place of Schibsted Grotesk and Commit Mono, and `public/favicon.svg` and `favicon.ico` show the same mark on a dark tile. In the light theme the cursor takes the crate shade, which keeps 3:1 on paper.
 - 2026-11-28 — The site takes the brand's look: paper, graphite and crate orange in `src/styles.css`, dark by default, Schibsted Grotesk and Commit Mono self-hosted, a crate wordmark in the nav, and a footer that says the project is free and not affiliated with Cloudflare.
 - 2026-11-27 — The site header is gone, and `--fd-banner-height` with it: Fumadocs' own nav heads every page, so the docs sidebar starts at the top.
 - 2026-11-27 — The site header sticks to the top, and `--fd-banner-height` in `src/styles.css` tells Fumadocs its height, so the docs sidebar ends at the bottom of the window.
