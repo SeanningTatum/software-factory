@@ -1,0 +1,4 @@
+{
+  "title": "Guides",
+  "pages": ["cli", "project-structure", "checks", "claude-workflows", "deploying"]
+}

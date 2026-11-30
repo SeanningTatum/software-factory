@@ -18,7 +18,7 @@ describe("searchDocs", () => {
     const exit = await run(true);
     if (exit._tag !== "Success") throw new Error("search failed");
     const hits = (await exit.value.json()) as { url: string }[];
-    expect(hits.some((hit) => hit.url.startsWith("/docs/features"))).toBe(true);
+    expect(hits.some((hit) => hit.url.startsWith("/docs/blocks"))).toBe(true);
   });
 
   it("refuses an address over the limit", async () =>

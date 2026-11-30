@@ -1,0 +1,11 @@
+---
+title: Project structure
+description: "Where code lives in a project."
+---
+
+- `src/app/` is the kernel: the runtime, request, env, errors and middleware.
+- `src/features/core/<name>/` holds shared modules.
+- `src/features/<name>/` holds features, yours beside the ones the factory installed.
+- `src/gen/` is written by `bun run blocks:sync`. Never edit it by hand.
+
+To come: what goes in a feature folder, `feature.json` and `TIMELINE.md`.

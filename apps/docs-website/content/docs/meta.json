@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "---Introduction---",
+    "index",
+    "philosophy",
+    "comparisons",
+    "---Blocks---",
+    "...blocks",
+    "---Features---",
+    "...features",
+    "---Guides---",
+    "...guides"
+  ]
+}

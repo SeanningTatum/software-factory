@@ -1,0 +1,20 @@
+{
+  "title": "Blocks",
+  "pages": [
+    "index",
+    "db",
+    "kv",
+    "email",
+    "email-templates",
+    "auth",
+    "auth-email",
+    "billing",
+    "uploads",
+    "workflows",
+    "observability",
+    "analytics",
+    "ui",
+    "consent",
+    "home"
+  ]
+}
