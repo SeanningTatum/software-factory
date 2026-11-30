@@ -10,27 +10,27 @@ const manifest = (name: string, extra: Record<string, unknown> = {}) =>
   JSON.stringify({ name, title: name, description: name, requires: [], ...extra });
 
 /**
- * Core modules: required `ui`, optional `db` and `kv`, and the shared helpers in core/lib.
+ * Blocks: required `ui`, optional `db` and `kv`, and the shared helpers in blocks/lib.
  * Features: required `consent`, and `auth` which requires `db`.
  */
 const project = (files: Record<string, string>) => {
   const root = mkdtempSync(join(tmpdir(), "software-factory-blocks-"));
   const all: Record<string, string> = {
-    "src/features/core/ui/feature.json": manifest("ui", { required: true }),
-    "src/features/core/ui/components/button.tsx": "export const Button = 1;\n",
-    "src/features/core/db/feature.json": manifest("db"),
-    "src/features/core/db/api/database.ts": "export const db = 1;\n",
-    "src/features/core/kv/feature.json": manifest("kv"),
-    "src/features/core/kv/api/key-value.ts": 'import { call } from "../../lib/call.ts";\n',
-    "src/features/core/lib/call.ts": 'import { errors } from "#/app/errors.ts";\n',
-    "src/features/consent/feature.json": manifest("consent", { required: true }),
-    "src/features/auth/feature.json": manifest("auth", { requires: ["db"] }),
-    "src/features/auth/api/auth.ts": [
-      'import { db } from "#/features/core/db/api/database.ts";',
-      'import { call } from "#/features/core/lib/call.ts";',
+    "src/blocks/ui/feature.json": manifest("ui", { required: true }),
+    "src/blocks/ui/components/button.tsx": "export const Button = 1;\n",
+    "src/blocks/db/feature.json": manifest("db"),
+    "src/blocks/db/api/database.ts": "export const db = 1;\n",
+    "src/blocks/kv/feature.json": manifest("kv"),
+    "src/blocks/kv/api/key-value.ts": 'import { call } from "../../lib/call.ts";\n',
+    "src/blocks/lib/call.ts": 'import { errors } from "#/app/errors.ts";\n',
+    "src/blocks/consent/feature.json": manifest("consent", { required: true }),
+    "src/blocks/auth/feature.json": manifest("auth", { requires: ["db"] }),
+    "src/blocks/auth/api/auth.ts": [
+      'import { db } from "#/blocks/db/api/database.ts";',
+      'import { call } from "#/blocks/lib/call.ts";',
     ].join("\n"),
     "src/app/errors.ts": "export const errors = 1;\n",
-    "src/gen/layers.ts": 'import { auth } from "../features/auth/api/auth.ts";\n',
+    "src/gen/layers.ts": 'import { auth } from "../blocks/auth/api/auth.ts";\n',
     ...files,
   };
   for (const [path, text] of Object.entries(all)) {
@@ -46,11 +46,11 @@ const messages = (root: string) =>
     .sort(byCodeUnit);
 
 describe("ownerOf", () => {
-  test("names the feature or core module, the app, gen, core/lib, or no one", () => {
-    expect(ownerOf("src/features/auth/routes/login.tsx")).toBe("auth");
-    expect(ownerOf("src/features/core/kv/api/key-value.ts")).toBe("kv");
-    expect(ownerOf("src/features/core/lib/call.ts")).toBe("core/lib");
-    expect(ownerOf("src/features/core/stray.ts")).toBeUndefined();
+  test("names the block or feature, the app, gen, lib, or no one", () => {
+    expect(ownerOf("src/blocks/auth/routes/login.tsx")).toBe("auth");
+    expect(ownerOf("src/blocks/kv/api/key-value.ts")).toBe("kv");
+    expect(ownerOf("src/blocks/lib/call.ts")).toBe("lib");
+    expect(ownerOf("src/blocks/stray.ts")).toBeUndefined();
     expect(ownerOf("src/app/runtime.ts")).toBe("app");
     expect(ownerOf("src/routes/__root.tsx")).toBe("app");
     expect(ownerOf("src/server.ts")).toBe("app");
@@ -62,10 +62,10 @@ describe("ownerOf", () => {
 });
 
 describe("loadManifests", () => {
-  test("finds features at both levels and resolves each folder by name", () => {
+  test("finds blocks and features and resolves each folder by name", () => {
     const features = loadManifests(project({}));
-    expect(features.get("db")?.dir).toBe("src/features/core/db");
-    expect(features.get("auth")?.dir).toBe("src/features/auth");
+    expect(features.get("db")?.dir).toBe("src/blocks/db");
+    expect(features.get("auth")?.dir).toBe("src/blocks/auth");
     expect([...features.keys()].sort((a, b) => a.localeCompare(b))).toEqual([
       "auth",
       "consent",
@@ -76,13 +76,13 @@ describe("loadManifests", () => {
   });
 
   test("refuses a name the generated code cannot use", () => {
-    const root = project({ "src/features/2fa/feature.json": manifest("2fa") });
+    const root = project({ "src/blocks/2fa/feature.json": manifest("2fa") });
     expect(() => loadManifests(root)).toThrow(/lower-case words/);
   });
 
   test("refuses reserved names, a name used twice and the old core flag", () => {
     expect(() =>
-      loadManifests(project({ "src/features/lib/feature.json": manifest("lib") })),
+      loadManifests(project({ "src/blocks/lib/feature.json": manifest("lib") })),
     ).toThrow(/reserved name/);
     expect(() =>
       loadManifests(project({ "src/features/db/feature.json": manifest("db") })),
@@ -102,18 +102,18 @@ describe("boundaryProblems", () => {
 
   test("sees side-effect, require and literal dynamic imports, not ones in comments or strings", () => {
     const root = project({
-      "src/features/consent/lib/a.ts": [
-        'import "#/features/auth/api/auth.ts";',
-        'import x = require("../../core/kv/api/key-value.ts");',
+      "src/blocks/consent/lib/a.ts": [
+        'import "#/blocks/auth/api/auth.ts";',
+        'import x = require("../../kv/api/key-value.ts");',
         "const m = await import(`../../auth/api/auth.ts`);",
-        '// import { db } from "#/features/core/db/api/database.ts"',
-        "export const s = \"import { db } from '#/features/core/db/api/database.ts'\";",
+        '// import { db } from "#/blocks/db/api/database.ts"',
+        "export const s = \"import { db } from '#/blocks/db/api/database.ts'\";",
       ].join("\n"),
     });
     expect(messages(root).map((m) => m.slice(m.lastIndexOf("(")))).toEqual([
-      "(#/features/auth/api/auth.ts)",
+      "(#/blocks/auth/api/auth.ts)",
       "(../../auth/api/auth.ts)",
-      "(../../core/kv/api/key-value.ts)",
+      "(../../kv/api/key-value.ts)",
     ]);
   });
 
@@ -121,88 +121,91 @@ describe("boundaryProblems", () => {
     const root = project({
       "src/app/shell.ts": [
         'import { errors } from "./errors.ts";',
-        'import { Button } from "#/features/core/ui/components/button.tsx";',
+        'import { Button } from "#/blocks/ui/components/button.tsx";',
         'import { auth } from "#/gen/layers.ts";',
-        'import { db } from "#/features/core/db/api/database.ts";',
+        'import { db } from "#/blocks/db/api/database.ts";',
       ].join("\n"),
-      "src/routes/__root.tsx": 'import { kv } from "../features/core/kv/api/key-value.ts";\n',
+      "src/routes/__root.tsx": 'import { kv } from "../blocks/kv/api/key-value.ts";\n',
     });
     expect(messages(root)).toEqual([
-      'src/app/shell.ts: the app imports feature "db"; src/app and the files at the top of src may import only the app, src/gen and required features (#/features/core/db/api/database.ts)',
-      'src/routes/__root.tsx: the app imports feature "kv"; src/app and the files at the top of src may import only the app, src/gen and required features (../features/core/kv/api/key-value.ts)',
+      'src/app/shell.ts: the app imports feature "db"; src/app and the files at the top of src may import only the app, src/gen and required features (#/blocks/db/api/database.ts)',
+      'src/routes/__root.tsx: the app imports feature "kv"; src/app and the files at the top of src may import only the app, src/gen and required features (../blocks/kv/api/key-value.ts)',
     ]);
   });
 
-  test("core/lib imports nothing from features or src/gen", () => {
+  test("blocks/lib imports nothing from features or src/gen", () => {
     const root = project({
-      "src/features/core/lib/call.ts": [
+      "src/blocks/lib/call.ts": [
         'import { errors } from "#/app/errors.ts";',
-        'import { auth } from "#/features/auth/api/auth.ts";',
+        'import { auth } from "#/blocks/auth/api/auth.ts";',
         'import { Button } from "../ui/components/button.tsx";',
         'import { layers } from "#/gen/layers.ts";',
       ].join("\n"),
     });
     expect(messages(root)).toEqual([
-      "src/features/core/lib/call.ts: src/features/core/lib imports auth; src/features/core/lib may import only src/app (#/features/auth/api/auth.ts)",
-      "src/features/core/lib/call.ts: src/features/core/lib imports gen; src/features/core/lib may import only src/app (#/gen/layers.ts)",
-      "src/features/core/lib/call.ts: src/features/core/lib imports ui; src/features/core/lib may import only src/app (../ui/components/button.tsx)",
+      "src/blocks/lib/call.ts: src/blocks/lib imports auth; src/blocks/lib may import only src/app (#/blocks/auth/api/auth.ts)",
+      "src/blocks/lib/call.ts: src/blocks/lib imports gen; src/blocks/lib may import only src/app (#/gen/layers.ts)",
+      "src/blocks/lib/call.ts: src/blocks/lib imports ui; src/blocks/lib may import only src/app (../ui/components/button.tsx)",
     ]);
   });
 
-  test("a core module imports core modules it may use, never a feature outside core", () => {
+  test("a project's own feature imports blocks, but no block imports from src/features", () => {
     const root = project({
-      "src/features/core/db/api/database.ts": [
-        'import { Button } from "#/features/core/ui/components/button.tsx";',
-        'import { call } from "#/features/core/lib/call.ts";',
-        'import { auth } from "#/features/auth/api/auth.ts";',
-        'import { kv } from "../../kv/api/key-value.ts";',
+      "src/features/notes/feature.json": manifest("notes", { required: true, requires: ["auth"] }),
+      "src/features/notes/api/notes.ts": 'import { auth } from "#/blocks/auth/api/auth.ts";\n',
+      "src/blocks/kv/api/extra.ts": 'import { notes } from "#/features/notes/api/notes.ts";\n',
+    });
+    expect(messages(root)).toEqual([
+      'src/blocks/kv/api/extra.ts: block "kv" imports feature "notes"; nothing in src/blocks imports from src/features (#/features/notes/api/notes.ts)',
+    ]);
+  });
+
+  test("a feature may import required ones, blocks/lib and what it requires, transitively", () => {
+    const root = project({
+      "src/blocks/billing/feature.json": manifest("billing", { requires: ["auth"] }),
+      "src/blocks/billing/api/billing.ts": [
+        'import { Button } from "#/blocks/ui/components/button.tsx";',
+        'import { auth } from "#/blocks/auth/api/auth.ts";',
+        'import { db } from "../../db/api/database.ts";',
+        'import { call } from "#/blocks/lib/call.ts";',
+        'import { kv } from "#/blocks/kv/api/key-value.ts";',
       ].join("\n"),
     });
     expect(messages(root)).toEqual([
-      'src/features/core/db/api/database.ts: core module "db" imports feature "auth", which is outside core; nothing in src/features/core imports a feature outside it (#/features/auth/api/auth.ts)',
-      'src/features/core/db/api/database.ts: core module "db" imports optional module "kv" without listing it in "requires"; a core module may import only the app, src/gen, core/lib and other core modules (an optional one only if it is in "requires") (../../kv/api/key-value.ts)',
+      'src/blocks/billing/api/billing.ts: feature "billing" imports feature "kv" without listing it in "requires" (#/blocks/kv/api/key-value.ts)',
     ]);
   });
 
-  test("a required feature outside core is still out of reach for core modules", () => {
+  test("refuses features that import each other, however long the chain", () => {
     const root = project({
-      "src/features/core/ui/components/footer.tsx":
-        'import { useConsent } from "#/features/consent/components/banner.tsx";\n',
+      "src/blocks/ui/lib/a.ts": 'import { c } from "#/blocks/consent/lib/c.ts";\n',
+      "src/blocks/consent/lib/c.ts": 'import { a } from "#/blocks/ui/lib/a.ts";\n',
     });
     expect(messages(root)).toEqual([
-      'src/features/core/ui/components/footer.tsx: core module "ui" imports feature "consent", which is outside core; nothing in src/features/core imports a feature outside it (#/features/consent/components/banner.tsx)',
+      "src/blocks/consent/lib/c.ts: import cycle: consent → ui → consent; move what both need into one of them or src/blocks/lib",
+      "src/blocks/ui/lib/a.ts: import cycle: ui → consent → ui; move what both need into one of them or src/blocks/lib",
     ]);
   });
 
-  test("a feature may import required ones, core/lib and what it requires, transitively", () => {
+  test("a feature may be named like a root folder", () => {
     const root = project({
-      "src/features/billing/feature.json": manifest("billing", { requires: ["auth"] }),
-      "src/features/billing/api/billing.ts": [
-        'import { Button } from "#/features/core/ui/components/button.tsx";',
-        'import { auth } from "#/features/auth/api/auth.ts";',
-        'import { db } from "../../core/db/api/database.ts";',
-        'import { call } from "#/features/core/lib/call.ts";',
-        'import { kv } from "#/features/core/kv/api/key-value.ts";',
-      ].join("\n"),
+      "src/features/features/feature.json": manifest("features"),
+      "src/features/features/api/x.ts": "export const x = 1;\n",
     });
-    expect(messages(root)).toEqual([
-      'src/features/billing/api/billing.ts: feature "billing" imports feature "kv" without listing it in "requires" (#/features/core/kv/api/key-value.ts)',
-    ]);
+    expect(messages(root)).toEqual([]);
   });
 
-  test("reports files with no owner, folders with no manifest, and a feature in the wrong place", () => {
+  test("reports files with no owner and folders with no manifest", () => {
     const root = project({
       "src/lib/cn.ts": "export const cn = 1;\n",
       "src/routes/index.tsx": "export const Route = 1;\n",
-      "src/features/ghost/api/ghost.ts": "export const ghost = 1;\n",
-      "src/features/core/stray.ts": "export const stray = 1;\n",
-      "src/features/kv/api/old.ts": "export const old = 1;\n",
+      "src/blocks/ghost/api/ghost.ts": "export const ghost = 1;\n",
+      "src/blocks/stray.ts": "export const stray = 1;\n",
       "src/styles.css": "body {}\n",
     });
     expect(messages(root)).toEqual([
-      "src/features/core/stray.ts: has no owner; put it in a module under src/features/core or in src/features/core/lib",
-      'src/features/ghost/api/ghost.ts: belongs to feature "ghost", which has no src/features/ghost/feature.json',
-      'src/features/kv/api/old.ts: belongs to feature "kv", which has no src/features/kv/feature.json; "kv" lives in src/features/core/kv',
+      'src/blocks/ghost/api/ghost.ts: belongs to feature "ghost", which has no src/blocks/ghost/feature.json',
+      "src/blocks/stray.ts: has no owner; move it into src/app or a feature under src/features",
       "src/lib/cn.ts: has no owner; move it into src/app or a feature under src/features",
       "src/routes/index.tsx: has no owner; move it into src/app or a feature under src/features",
     ]);

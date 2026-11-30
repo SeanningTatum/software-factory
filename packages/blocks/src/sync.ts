@@ -10,10 +10,10 @@ import { FEATURES_INDEX, featuresIndex } from "./features-index.ts";
 import { devVarsExample, generateFiles } from "./generate.ts";
 import { withRequirements } from "./graph.ts";
 import {
-  CORE_DIR,
+  BLOCKS_DIR,
   FEATURES_DIR,
   type Features,
-  isCoreModule,
+  isOwn,
   loadManifests,
   MANIFEST_FILE,
   SHARED_LIB_DIR,
@@ -89,29 +89,25 @@ export const APP_FILES: ReadonlyArray<string> = [
   "src/styles.css",
 ];
 
-/** The owner of the shared helpers in src/features/core/lib. Never a feature name: those have no "/". */
-export const SHARED_LIB = "core/lib";
+/** The owner of the shared helpers in src/blocks/lib. Never a feature name: "lib" is reserved. */
+export const SHARED_LIB = "lib";
 
 /**
  * Who owns a path under src: a feature's name, "app" for the kernel and the files at the top of
- * src, "gen" for generated files, "core/lib" for the shared helpers, or undefined for a file that
+ * src, "gen" for generated files, "lib" for the shared helpers, or undefined for a file that
  * has no place.
  */
 export const ownerOf = (path: string): string | undefined => {
   if (path.startsWith(`${SHARED_LIB_DIR}/`)) return SHARED_LIB;
-  const core = new RegExp(`^${CORE_DIR}/([^/]+)/`).exec(path);
-  if (core?.[1]) return core[1];
-  if (path.startsWith(`${CORE_DIR}/`)) return undefined;
-  const feature = new RegExp(`^${FEATURES_DIR}/([^/]+)/`).exec(path);
+  const feature = new RegExp(`^(?:${BLOCKS_DIR}|${FEATURES_DIR})/([^/]+)/`).exec(path);
   if (feature?.[1]) return feature[1];
   if (path.startsWith("src/gen/") || path === "src/routeTree.gen.ts") return "gen";
   if (path.startsWith(`${APP_DIR}/`) || APP_FILES.includes(path)) return "app";
   return undefined;
 };
 
-/** The feature folder a path sits in, e.g. `src/features/core/kv`. */
-const folderOf = (path: string, owner: string) =>
-  path.startsWith(`${CORE_DIR}/${owner}/`) ? `${CORE_DIR}/${owner}` : `${FEATURES_DIR}/${owner}`;
+/** The feature folder a path sits in, e.g. `src/blocks/kv`. */
+const folderOf = (path: string) => path.split("/").slice(0, 3).join("/");
 
 const resolveImport = (root: string, file: string, spec: string): string | undefined => {
   if (spec.startsWith("#/")) return posix.normalize(`src/${spec.slice(2)}`);
@@ -128,17 +124,12 @@ export interface Problem {
 const KERNEL_RULE =
   "src/app and the files at the top of src may import only the app, src/gen and required features";
 const LIB_RULE = `${SHARED_LIB_DIR} may import only src/app`;
-const CORE_RULE =
-  'a core module may import only the app, src/gen, core/lib and other core modules (an optional one only if it is in "requires")';
-
-/** Why a core module may not import `target`, or undefined when it may. */
-const coreCrossing = (manifests: Features, owner: string, target: string) => {
-  const to = manifests.get(target);
-  if (to && !isCoreModule(to)) {
-    return `core module "${owner}" imports feature "${target}", which is outside core; nothing in ${CORE_DIR} imports a feature outside it`;
-  }
-  if (to?.required || withRequirements(manifests, [owner]).includes(target)) return undefined;
-  return `core module "${owner}" imports optional module "${target}" without listing it in "requires"; ${CORE_RULE}`;
+/** Why the kernel may not import `target`, or undefined when it may. */
+const appCrossing = (manifests: Features, target: string) => {
+  if (target === SHARED_LIB) return `the app imports ${SHARED_LIB_DIR}; ${KERNEL_RULE}`;
+  return manifests.get(target)?.required
+    ? undefined
+    : `the app imports feature "${target}"; ${KERNEL_RULE}`;
 };
 
 /** Why `owner` may not import `target`, or undefined when it may. */
@@ -146,21 +137,27 @@ const crossing = (manifests: Features, owner: string, target: string): string | 
   if (target === "app" || target === owner) return undefined;
   if (owner === SHARED_LIB) return `${SHARED_LIB_DIR} imports ${target}; ${LIB_RULE}`;
   if (target === "gen") return undefined;
-  if (owner === "app") {
-    if (target === SHARED_LIB) return `the app imports ${SHARED_LIB_DIR}; ${KERNEL_RULE}`;
-    return manifests.get(target)?.required
-      ? undefined
-      : `the app imports feature "${target}"; ${KERNEL_RULE}`;
-  }
+  if (owner === "app") return appCrossing(manifests, target);
   if (target === SHARED_LIB) return undefined;
   const from = manifests.get(owner);
-  if (from && isCoreModule(from)) return coreCrossing(manifests, owner, target);
+  // Blocks are what `add` and `remove` move between projects, so they can't lean on a project's own code.
+  if (!isOwn(from) && isOwn(manifests.get(target)))
+    return `block "${owner}" imports feature "${target}"; nothing in ${BLOCKS_DIR} imports from ${FEATURES_DIR}`;
   if (manifests.get(target)?.required) return undefined;
   if (withRequirements(manifests, [owner]).includes(target)) return undefined;
   return `feature "${owner}" imports feature "${target}" without listing it in "requires"`;
 };
 
-const importProblems = (root: string, manifests: Features, file: string, owner: string) => {
+/** Which features import which, with the first file that does it. */
+type Edges = Map<string, Map<string, string>>;
+
+const importProblems = (
+  root: string,
+  manifests: Features,
+  file: string,
+  owner: string,
+  edges: Edges,
+) => {
   const problems: Array<Problem> = [];
   const text = readFileSync(join(root, file), "utf8");
   for (const spec of importSpecifiers(text)) {
@@ -168,19 +165,52 @@ const importProblems = (root: string, manifests: Features, file: string, owner: 
     const targetOwner = target ? ownerOf(target) : undefined;
     const message = targetOwner ? crossing(manifests, owner, targetOwner) : undefined;
     if (message) problems.push({ file, message: `${message} (${spec})` });
+    if (targetOwner && targetOwner !== owner && manifests.has(owner) && manifests.has(targetOwner))
+      edges.set(owner, new Map([[targetOwner, file], ...(edges.get(owner) ?? [])]));
   }
   return problems;
 };
 
+/** The features on the way from `from` back to `to`, or undefined when no import chain leads there. */
+const pathTo = (
+  edges: Edges,
+  from: string,
+  to: string,
+  seen = new Set<string>(),
+): ReadonlyArray<string> | undefined => {
+  if (from === to) return [to];
+  if (seen.has(from)) return undefined;
+  seen.add(from);
+  for (const next of edges.get(from)?.keys() ?? []) {
+    const rest = pathTo(edges, next, to, seen);
+    if (rest) return [from, ...rest];
+  }
+  return undefined;
+};
+
+/** Two features that import each other can each load before the other is ready. */
+const cycleProblems = (edges: Edges): ReadonlyArray<Problem> =>
+  [...edges].flatMap(([owner, targets]) =>
+    [...targets].flatMap(([target, file]) => {
+      const back = pathTo(edges, target, owner);
+      return back
+        ? [
+            {
+              file,
+              message: `import cycle: ${[owner, ...back].join(" → ")}; move what both need into one of them or ${SHARED_LIB_DIR}`,
+            },
+          ]
+        : [];
+    }),
+  );
+
 /** Why a file has no proper owner, or undefined when it has one. */
 const placeProblem = (manifests: Features, file: string, owner: string | undefined) => {
   if (owner === undefined) {
-    return file.startsWith(`${CORE_DIR}/`)
-      ? `has no owner; put it in a module under ${CORE_DIR} or in ${SHARED_LIB_DIR}`
-      : `has no owner; move it into ${APP_DIR} or a feature under ${FEATURES_DIR}`;
+    return `has no owner; move it into ${APP_DIR} or a feature under ${FEATURES_DIR}`;
   }
   if (owner === "app" || owner === SHARED_LIB) return undefined;
-  const folder = folderOf(file, owner);
+  const folder = folderOf(file);
   const manifest = manifests.get(owner);
   if (manifest?.dir === folder) return undefined;
   const elsewhere = manifest ? `; "${owner}" lives in ${manifest.dir}` : "";
@@ -191,6 +221,7 @@ const placeProblem = (manifests: Features, file: string, owner: string | undefin
 export const boundaryProblems = (root: string): ReadonlyArray<Problem> => {
   const manifests = loadManifests(root);
   const problems: Array<Problem> = [];
+  const edges: Edges = new Map();
   const src = join(root, "src");
   for (const file of existsSync(src) ? walk(root, src) : []) {
     const owner = ownerOf(file);
@@ -200,9 +231,10 @@ export const boundaryProblems = (root: string): ReadonlyArray<Problem> => {
       problems.push({ file, message });
       continue;
     }
-    if (owner && SOURCE.test(file)) problems.push(...importProblems(root, manifests, file, owner));
+    if (owner && SOURCE.test(file))
+      problems.push(...importProblems(root, manifests, file, owner, edges));
   }
-  return problems;
+  return [...problems, ...cycleProblems(edges)];
 };
 
 const staleMessage = (path: string, exists: boolean) => {
