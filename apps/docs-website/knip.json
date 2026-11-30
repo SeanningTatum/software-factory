@@ -13,7 +13,7 @@
   "project": ["src/**/*.{ts,tsx}"],
   "ignoreDependencies": [
     "tailwindcss",
-    "@fontsource-variable/schibsted-grotesk",
-    "@fontsource/commit-mono"
+    "@fontsource-variable/chivo",
+    "@fontsource-variable/chivo-mono"
   ]
 }

@@ -24,7 +24,11 @@ export const Route = createRootRoute({
           "Compose a SaaS from blocks with one command: TanStack Start on Cloudflare Workers, with a harness for Claude Code.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+    ],
   }),
   loader: () => getShell(),
   component: RootComponent,
