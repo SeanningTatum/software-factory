@@ -20,7 +20,7 @@ export const FAQS: ReadonlyArray<readonly [question: string, answer: string]> = 
     "Software Factory builds for Cloudflare Workers only, and it will stay that way. One host lets every block run locally through wrangler with the same API it uses in production. Services that are not hosts, such as Stripe, are fine. The project is independent and not affiliated with Cloudflare.",
   ],
   [
-    "How is Software Factory different from create-t3-app or a SaaS template?",
+    "How is Software Factory different from other starters or a SaaS template?",
     "Software Factory keeps its CLI inside each project, so you can add or remove a block such as billing long after the first commit. Before each Software Factory release, every combination of blocks is built and passes the same gates. Each project can also include CI, deploy workflows and a Claude Code harness.",
   ],
   [

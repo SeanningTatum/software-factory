@@ -4,8 +4,8 @@ const STARTS: ReadonlyArray<readonly [start: string, again: string]> = [
     "You set up the build, the database and the deploy by hand, as you did last time.",
   ],
   [
-    "create-t3-app",
-    "Gives you a typed Next.js app. You add Cloudflare and your Claude Code setup each time.",
+    "Another starter",
+    "Gives you a framework and its defaults. You add Cloudflare, your checks and your agent setup each time.",
   ],
   [
     "A SaaS template",

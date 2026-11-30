@@ -13,7 +13,7 @@ web
 
 A solo developer, alone at a laptop with a new idea, building their own SaaS ideas and client work.
 They want a factory to start from: set up once, reuse for every idea. Today they start blank, from
-create-t3-app or a template, and invoke skills and plugins by hand.
+another starter or a template, and invoke skills and plugins by hand.
 
 ## Product Purpose
 
