@@ -2,9 +2,9 @@ import { Effect } from "effect";
 import { createFromSource } from "fumadocs-core/search/server";
 import { CloudflareEnv } from "#/app/env.ts";
 import { ExternalServiceError } from "#/app/errors.ts";
-import { binding } from "#/blocks/lib/binding.ts";
-import { outsideCall } from "#/blocks/lib/call.ts";
-import { checkLimit, clientAddress, type Limiter } from "#/blocks/lib/rate-limit.ts";
+import { binding } from "#/blocks/shared/binding.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
+import { checkLimit, clientAddress, type Limiter } from "#/blocks/shared/rate-limit.ts";
 import { source } from "#/features/docs/lib/source.ts";
 
 const index = createFromSource(source);

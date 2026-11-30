@@ -23,7 +23,7 @@ export const newEntries = (
 
 /**
  * Changed files grouped by feature folder from the project root (`src/features/docs`,
- * `src/blocks/kv`), leaving out each feature's own TIMELINE.md. The shared helpers in blocks/lib have no timeline.
+ * `src/blocks/kv`), leaving out each feature's own TIMELINE.md. The shared helpers in blocks/shared have no timeline.
  */
 export const touchedFeatures = (
   layout: FeatureLayout,

@@ -10,7 +10,7 @@ const manifest = (name: string, extra: Record<string, unknown> = {}) =>
   JSON.stringify({ name, title: name, description: name, requires: [], ...extra });
 
 /**
- * Blocks: required `ui`, optional `db` and `kv`, and the shared helpers in blocks/lib.
+ * Blocks: required `ui`, optional `db` and `kv`, and the shared helpers in blocks/shared.
  * Features: required `consent`, and `auth` which requires `db`.
  */
 const project = (files: Record<string, string>) => {
@@ -21,13 +21,13 @@ const project = (files: Record<string, string>) => {
     "src/blocks/db/feature.json": manifest("db"),
     "src/blocks/db/api/database.ts": "export const db = 1;\n",
     "src/blocks/kv/feature.json": manifest("kv"),
-    "src/blocks/kv/api/key-value.ts": 'import { call } from "../../lib/call.ts";\n',
-    "src/blocks/lib/call.ts": 'import { errors } from "#/app/errors.ts";\n',
+    "src/blocks/kv/api/key-value.ts": 'import { call } from "../../shared/call.ts";\n',
+    "src/blocks/shared/call.ts": 'import { errors } from "#/app/errors.ts";\n',
     "src/blocks/consent/feature.json": manifest("consent", { required: true }),
     "src/blocks/auth/feature.json": manifest("auth", { requires: ["db"] }),
     "src/blocks/auth/api/auth.ts": [
       'import { db } from "#/blocks/db/api/database.ts";',
-      'import { call } from "#/blocks/lib/call.ts";',
+      'import { call } from "#/blocks/shared/call.ts";',
     ].join("\n"),
     "src/app/errors.ts": "export const errors = 1;\n",
     "src/gen/layers.ts": 'import { auth } from "../blocks/auth/api/auth.ts";\n',
@@ -49,7 +49,7 @@ describe("ownerOf", () => {
   test("names the block or feature, the app, gen, lib, or no one", () => {
     expect(ownerOf("src/blocks/auth/routes/login.tsx")).toBe("auth");
     expect(ownerOf("src/blocks/kv/api/key-value.ts")).toBe("kv");
-    expect(ownerOf("src/blocks/lib/call.ts")).toBe("lib");
+    expect(ownerOf("src/blocks/shared/call.ts")).toBe("shared");
     expect(ownerOf("src/blocks/stray.ts")).toBeUndefined();
     expect(ownerOf("src/app/runtime.ts")).toBe("app");
     expect(ownerOf("src/routes/__root.tsx")).toBe("app");
@@ -82,7 +82,7 @@ describe("loadManifests", () => {
 
   test("refuses reserved names, a name used twice and the old core flag", () => {
     expect(() =>
-      loadManifests(project({ "src/blocks/lib/feature.json": manifest("lib") })),
+      loadManifests(project({ "src/blocks/shared/feature.json": manifest("shared") })),
     ).toThrow(/reserved name/);
     expect(() =>
       loadManifests(project({ "src/features/db/feature.json": manifest("db") })),
@@ -133,9 +133,9 @@ describe("boundaryProblems", () => {
     ]);
   });
 
-  test("blocks/lib imports nothing from features or src/gen", () => {
+  test("blocks/shared imports nothing from features or src/gen", () => {
     const root = project({
-      "src/blocks/lib/call.ts": [
+      "src/blocks/shared/call.ts": [
         'import { errors } from "#/app/errors.ts";',
         'import { auth } from "#/blocks/auth/api/auth.ts";',
         'import { Button } from "../ui/components/button.tsx";',
@@ -143,9 +143,9 @@ describe("boundaryProblems", () => {
       ].join("\n"),
     });
     expect(messages(root)).toEqual([
-      "src/blocks/lib/call.ts: src/blocks/lib imports auth; src/blocks/lib may import only src/app (#/blocks/auth/api/auth.ts)",
-      "src/blocks/lib/call.ts: src/blocks/lib imports gen; src/blocks/lib may import only src/app (#/gen/layers.ts)",
-      "src/blocks/lib/call.ts: src/blocks/lib imports ui; src/blocks/lib may import only src/app (../ui/components/button.tsx)",
+      "src/blocks/shared/call.ts: src/blocks/shared imports auth; src/blocks/shared may import only src/app (#/blocks/auth/api/auth.ts)",
+      "src/blocks/shared/call.ts: src/blocks/shared imports gen; src/blocks/shared may import only src/app (#/gen/layers.ts)",
+      "src/blocks/shared/call.ts: src/blocks/shared imports ui; src/blocks/shared may import only src/app (../ui/components/button.tsx)",
     ]);
   });
 
@@ -160,14 +160,14 @@ describe("boundaryProblems", () => {
     ]);
   });
 
-  test("a feature may import required ones, blocks/lib and what it requires, transitively", () => {
+  test("a feature may import required ones, blocks/shared and what it requires, transitively", () => {
     const root = project({
       "src/blocks/billing/feature.json": manifest("billing", { requires: ["auth"] }),
       "src/blocks/billing/api/billing.ts": [
         'import { Button } from "#/blocks/ui/components/button.tsx";',
         'import { auth } from "#/blocks/auth/api/auth.ts";',
         'import { db } from "../../db/api/database.ts";',
-        'import { call } from "#/blocks/lib/call.ts";',
+        'import { call } from "#/blocks/shared/call.ts";',
         'import { kv } from "#/blocks/kv/api/key-value.ts";',
       ].join("\n"),
     });
@@ -182,8 +182,8 @@ describe("boundaryProblems", () => {
       "src/blocks/consent/lib/c.ts": 'import { a } from "#/blocks/ui/lib/a.ts";\n',
     });
     expect(messages(root)).toEqual([
-      "src/blocks/consent/lib/c.ts: import cycle: consent → ui → consent; move what both need into one of them or src/blocks/lib",
-      "src/blocks/ui/lib/a.ts: import cycle: ui → consent → ui; move what both need into one of them or src/blocks/lib",
+      "src/blocks/consent/lib/c.ts: import cycle: consent → ui → consent; move what both need into one of them or src/blocks/shared",
+      "src/blocks/ui/lib/a.ts: import cycle: ui → consent → ui; move what both need into one of them or src/blocks/shared",
     ]);
   });
 

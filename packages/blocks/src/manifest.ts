@@ -106,10 +106,10 @@ export const BLOCKS_DIR = "src/blocks";
 /** The project's own features. The template ships `home` and `onboarding` there. */
 export const FEATURES_DIR = "src/features";
 /** Shared pure helpers. Not a block: it has no feature.json and is always there. */
-export const SHARED_LIB_DIR = `${BLOCKS_DIR}/lib`;
+export const SHARED_LIB_DIR = `${BLOCKS_DIR}/shared`;
 export const MANIFEST_FILE = "feature.json";
 /** Names no feature may take: the shared helpers folder. */
-export const RESERVED_NAMES: ReadonlyArray<string> = ["lib"];
+export const RESERVED_NAMES: ReadonlyArray<string> = ["shared"];
 
 /** A manifest plus where it was found: `src/blocks/<name>` or `src/features/<name>`. */
 export type Feature = BlockManifest & {

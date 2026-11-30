@@ -2,8 +2,8 @@ import { Cause, Effect, ErrorReporter, Schema } from "effect";
 import { readBody } from "#/app/body.ts";
 import { CloudflareEnv } from "#/app/env.ts";
 import { InvalidInput } from "#/app/errors.ts";
-import { binding } from "#/blocks/lib/binding.ts";
-import { checkLimit, clientAddress, type Limiter } from "#/blocks/lib/rate-limit.ts";
+import { binding } from "#/blocks/shared/binding.ts";
+import { checkLimit, clientAddress, type Limiter } from "#/blocks/shared/rate-limit.ts";
 
 const MAX_BYTES = 8 * 1024;
 

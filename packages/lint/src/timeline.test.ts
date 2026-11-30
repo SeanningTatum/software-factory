@@ -40,11 +40,11 @@ describe("touchedFeatures", () => {
     ]);
   });
 
-  test("keys each feature by its folder and leaves out blocks/lib", () => {
+  test("keys each feature by its folder and leaves out blocks/shared", () => {
     const changed = [
       "src/blocks/kv/api/key-value.ts",
       "src/blocks/kv/TIMELINE.md",
-      "src/blocks/lib/call.ts",
+      "src/blocks/shared/call.ts",
       "src/blocks/README.md",
       "src/features/auth/api/auth.ts",
     ];

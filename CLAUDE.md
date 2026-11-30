@@ -25,7 +25,7 @@ that builds projects from it.
 - **A block is what the factory ships; a feature is a project's own.** Blocks live in
   `src/blocks/<name>/` (`db`, `kv`, `email`, `email-templates`, `observability`, `analytics`, `ui`,
   `consent`, `auth`, `auth-email`, `billing`, `uploads`, `workflows`), shared pure helpers in
-  `src/blocks/lib/`. Features live in `src/features/<name>/`; the template ships `home` there, the
+  `src/blocks/shared/`. Features live in `src/features/<name>/`; the template ships `home` there, the
   page a project rewrites first, and `onboarding`, an optional one that shows a feature built on
   the `workflows` block.
 - **Nothing in `src/blocks/` imports from `src/features/`.** A block is an abstraction a feature

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { outsideCall } from "#/blocks/lib/call.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
 import { AnalyticsDeliveryError } from "../../errors.ts";
 import { type AnalyticsAdapter, properties } from "../adapter.ts";
 

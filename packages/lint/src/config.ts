@@ -73,7 +73,7 @@ export const defaultFeatureLayout: FeatureLayout = {
     "*.machine.ts": ["components", "machines"],
     "*.spec.ts": ["e2e"],
   },
-  lib: "lib",
+  lib: "shared",
 };
 
 export const defaults: LintConfig = {

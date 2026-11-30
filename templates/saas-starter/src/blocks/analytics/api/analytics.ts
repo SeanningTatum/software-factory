@@ -1,8 +1,8 @@
 import { Context, DateTime, Effect, Layer } from "effect";
 import { type AppEnv, CloudflareEnv, setting } from "#/app/env.ts";
 import { CurrentRequest } from "#/app/request.ts";
-import { binding } from "#/blocks/lib/binding.ts";
-import { workerVersion } from "#/blocks/lib/version.ts";
+import { binding } from "#/blocks/shared/binding.ts";
+import { workerVersion } from "#/blocks/shared/version.ts";
 import type { AnalyticsEvent } from "../lib/catalog.ts";
 import type { AnalyticsAdapter, Captured } from "./adapter.ts";
 import { analyticsEngineAdapter, type DataPointWriter } from "./adapters/analytics-engine.ts";

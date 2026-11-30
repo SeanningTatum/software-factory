@@ -49,7 +49,7 @@ src/
 
 A block and a feature have the same shape: one folder with a `feature.json`. Blocks are what the
 factory ships; your own product features go in `src/features/`. Nothing in `src/blocks/` imports from
-`src/features/`. `src/blocks/lib/` holds pure helpers that two or more of them use.
+`src/features/`. `src/blocks/shared/` holds pure helpers that two or more of them use.
 
 Each feature or module lives in its own folder and nothing else. `observability`, `analytics`,
 `ui`, `consent` and `home` are required and always on. `db`, `kv`, `auth`, `billing`, `uploads`

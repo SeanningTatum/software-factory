@@ -4,7 +4,7 @@ description: "Where code lives in a project."
 ---
 
 - `src/app/` is the kernel: the runtime, request, env, errors and middleware.
-- `src/blocks/<name>/` holds the blocks the factory installed. `src/blocks/lib/` holds helpers they share.
+- `src/blocks/<name>/` holds the blocks the factory installed. `src/blocks/shared/` holds helpers they share.
 - `src/features/<name>/` holds your own features. Features use blocks; a block never imports a feature.
 - `src/gen/` is written by `bun run blocks:sync`. Never edit it by hand.
 

@@ -457,16 +457,16 @@ describe("lint", () => {
     ]);
   });
 
-  test("keeps services, layers and React out of blocks/lib, but allows Effect functions", () => {
+  test("keeps services, layers and React out of blocks/shared, but allows Effect functions", () => {
     const root = project({
-      "src/blocks/lib/call.ts": [
+      "src/blocks/shared/call.ts": [
         'import { Context, Effect, Layer } from "effect";',
         'import { useState } from "react";',
         'export const call = Effect.fn("call")(function* () {});',
         'export class S extends Context.Service<S, {}>()("S") {}',
         "export const l = Layer.empty;",
       ].join("\n"),
-      "src/blocks/lib/call.test.ts": "",
+      "src/blocks/shared/call.test.ts": "",
     });
     expect(
       lint(root).map((f) => `${f.rule}:${f.line} ${f.message.slice(0, f.message.indexOf(";"))}`),

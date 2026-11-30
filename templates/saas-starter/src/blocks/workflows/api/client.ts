@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { outsideCall } from "#/blocks/lib/call.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
 import { WorkflowError } from "../errors.ts";
 
 export interface WorkflowBinding<P> {

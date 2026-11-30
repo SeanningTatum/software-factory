@@ -42,7 +42,7 @@ describe("scaffold", () => {
     expect(existsSync(join(dir, "src/blocks/db"))).toBe(true);
     expect(existsSync(join(dir, "src/blocks/uploads"))).toBe(false);
     expect(existsSync(join(dir, "src/blocks/ui"))).toBe(true);
-    expect(existsSync(join(dir, "src/blocks/lib/call.ts"))).toBe(true);
+    expect(existsSync(join(dir, "src/blocks/shared/call.ts"))).toBe(true);
     expect(hasTables(dir)).toBe(true);
     expect(existsSync(join(dir, ".gitignore"))).toBe(true);
     expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).name).toBe("acme-app");

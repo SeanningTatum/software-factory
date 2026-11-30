@@ -89,12 +89,12 @@ export const APP_FILES: ReadonlyArray<string> = [
   "src/styles.css",
 ];
 
-/** The owner of the shared helpers in src/blocks/lib. Never a feature name: "lib" is reserved. */
-export const SHARED_LIB = "lib";
+/** The owner of the shared helpers in src/blocks/shared. Never a feature name: "shared" is reserved. */
+export const SHARED_LIB = "shared";
 
 /**
  * Who owns a path under src: a feature's name, "app" for the kernel and the files at the top of
- * src, "gen" for generated files, "lib" for the shared helpers, or undefined for a file that
+ * src, "gen" for generated files, "shared" for the shared helpers, or undefined for a file that
  * has no place.
  */
 export const ownerOf = (path: string): string | undefined => {

@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from "effect";
 import { CloudflareEnv } from "#/app/env.ts";
 import { NotConfigured } from "#/app/errors.ts";
-import { binding } from "#/blocks/lib/binding.ts";
+import { binding } from "#/blocks/shared/binding.ts";
 import {
   type WorkflowBinding,
   type WorkflowClient,

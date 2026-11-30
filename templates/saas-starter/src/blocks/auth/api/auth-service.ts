@@ -9,7 +9,7 @@ import { Analytics } from "#/blocks/analytics/api/analytics.ts";
 import { clearAnonIdCookie, readAnonId } from "#/blocks/analytics/lib/browser.ts";
 import type { AnalyticsEvent } from "#/blocks/analytics/lib/catalog.ts";
 import { Database } from "#/blocks/db/api/database.ts";
-import { outsideCall } from "#/blocks/lib/call.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
 import { featureAuthPlugins, featureAuthTables } from "#/gen/auth-plugins.ts";
 import { CODE_PATHS, SIGN_IN, SIGN_OUT, SIGN_UP } from "../constants.ts";
 import { AuthServiceError } from "../errors.ts";

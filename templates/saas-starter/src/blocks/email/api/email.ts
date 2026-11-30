@@ -2,8 +2,8 @@
 import { Context, Effect, Layer } from "effect";
 import { type AppEnv, CloudflareEnv, setting } from "#/app/env.ts";
 import { NotConfigured } from "#/app/errors.ts";
-import { binding } from "#/blocks/lib/binding.ts";
-import { outsideCall } from "#/blocks/lib/call.ts";
+import { binding } from "#/blocks/shared/binding.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
 import { EmailError } from "../errors.ts";
 
 export interface EmailSender {

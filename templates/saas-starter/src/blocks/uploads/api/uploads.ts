@@ -1,9 +1,9 @@
 import { Context, DateTime, Effect, Layer } from "effect";
 import { CloudflareEnv } from "#/app/env.ts";
 import { NotConfigured, NotFound, type RateLimited } from "#/app/errors.ts";
-import { binding } from "#/blocks/lib/binding.ts";
-import { outsideCall } from "#/blocks/lib/call.ts";
-import { checkLimit, type Limiter } from "#/blocks/lib/rate-limit.ts";
+import { binding } from "#/blocks/shared/binding.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
+import { checkLimit, type Limiter } from "#/blocks/shared/rate-limit.ts";
 import { MAX_FILES_PER_USER, PAGE_SIZE } from "../constants.ts";
 import { FileLimitReached, StorageError, UploadRejected } from "../errors.ts";
 import { type AllowedType, check, type Rejection } from "../lib/validate.ts";

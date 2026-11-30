@@ -9,10 +9,10 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
 - A block is something the factory ships; a feature is yours. Both have the same shape.
   - `src/blocks/<name>/` is a block: `db`, `kv`, `observability`, `analytics`, `ui`, `consent`, `auth`, `billing`,
     `uploads`, `workflows`.
-  - `src/blocks/lib/`: pure helpers two or more of them use, flat `.ts` files with tests,
+  - `src/blocks/shared/`: pure helpers two or more of them use, flat `.ts` files with tests,
     no `feature.json`, services, layers or React (rule `shared-lib`). It imports only `src/app`.
   - `src/features/<name>/` is a feature: `home`, and the ones you add.
-- Names are unique across both; `lib` is reserved. Tools find a folder by name.
+- Names are unique across both; `shared` is reserved. Tools find a folder by name.
 - A feature or module owns its folder and the paths its `feature.json` lists in `files`, and
   nothing else. `software-factory-lint` (rule `feature-layout`) allows only this vocabulary inside a
   feature; make only the folders it needs:
@@ -26,7 +26,7 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
   - every feature has `feature.json` and `TIMELINE.md`. To change the list, edit `featureLayout`.
 - `"required": true` ones can't be removed: `observability`, `analytics`, `ui`, `consent`, `home`.
 - Imports (`software-factory-blocks check`): a block or feature imports the kernel, `src/gen/`,
-  `blocks/lib`, required ones, and what its `requires` lists, transitively. Nothing in `src/blocks/`
+  `blocks/shared`, required ones, and what its `requires` lists, transitively. Nothing in `src/blocks/`
   imports from `src/features/`.
 - `src/routes/` holds only `__root.tsx`. `src/gen/routes.ts` mounts each feature's `routes/`.
 - `bun run blocks:sync` writes `src/gen/`, `FEATURES.md`, `.dev.vars.example` and the bindings in
@@ -61,7 +61,7 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
 - One `yield*` per expression (rule `no-nested-yield`): name the service, then call it.
 - Names say what the code does. Comment only to stop a wrong change (rule `no-useless-comment`).
 - Every outside call is an `Effect.tryPromise` inside `Effect.fn("Name.method")` or piped through
-  `Effect.withSpan`; `outsideCall` in `src/blocks/lib/call.ts` does both.
+  `Effect.withSpan`; `outsideCall` in `src/blocks/shared/call.ts` does both.
 - With `db`, name each migration for its change: `bun run db:generate add_invoices`. Bare, it fails.
 - Log with `Effect.log*`, never `console`. Every line already carries the request id and user.
 - With `auth`, sign-ins, sign-outs and plan changes pass through `Auth.handle` into analytics and

@@ -23,7 +23,7 @@ const project = () => {
     "src/features/home/feature.json": manifest("home", { required: true }),
     "src/features/home/routes/index.tsx": "export const Route = 1;\n",
     "src/blocks/observability/feature.json": manifest("observability", { required: true }),
-    "src/blocks/lib/call.ts": "export const call = 1;\n",
+    "src/blocks/shared/call.ts": "export const call = 1;\n",
     "src/blocks/db/feature.json": manifest("db", {
       files: ["drizzle.config.ts"],
       packageJson: { dependencies: { "drizzle-orm": "1" } },
@@ -61,7 +61,7 @@ describe("removeBlock", () => {
     expect(existsSync(join(root, "src/blocks/auth"))).toBe(false);
     expect(existsSync(join(root, "drizzle.config.ts"))).toBe(false);
     expect(existsSync(join(root, "src/features/home"))).toBe(true);
-    expect(existsSync(join(root, "src/blocks/lib/call.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/shared/call.ts"))).toBe(true);
   });
 });
 
@@ -210,7 +210,7 @@ describe("prune", () => {
     expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
     expect(existsSync(join(root, "src/blocks/db"))).toBe(true);
     expect(existsSync(join(root, "src/blocks/observability"))).toBe(true);
-    expect(existsSync(join(root, "src/blocks/lib/call.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/shared/call.ts"))).toBe(true);
     expect(existsSync(join(root, "src/features/home"))).toBe(true);
     expect(existsSync(join(root, "src/gen/routes.ts"))).toBe(true);
   });

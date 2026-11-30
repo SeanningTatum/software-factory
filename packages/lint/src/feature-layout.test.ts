@@ -105,22 +105,22 @@ describe("feature-layout", () => {
       "src/blocks/kv/api/key-value.ts": "",
       "src/blocks/kv/machines/sync.machine.ts": "",
       "src/blocks/kv/routes/api/kv.ts": "",
-      "src/blocks/lib/call.ts": "",
-      "src/blocks/lib/call.test.ts": "",
+      "src/blocks/shared/call.ts": "",
+      "src/blocks/shared/call.test.ts": "",
     });
     expect(layout(root)).toEqual([]);
   });
 
-  test("blocks/lib holds flat .ts files and needs no feature.json; loose files are named", () => {
+  test("blocks/shared holds flat .ts files and needs no feature.json; loose files are named", () => {
     const root = project({
-      "src/blocks/lib/call.ts": "",
-      "src/blocks/lib/nested/x.ts": "",
-      "src/blocks/lib/view.tsx": "",
+      "src/blocks/shared/call.ts": "",
+      "src/blocks/shared/nested/x.ts": "",
+      "src/blocks/shared/view.tsx": "",
       "src/blocks/stray.ts": "",
     });
     expect(layout(root)).toEqual([
-      "src/blocks/lib/nested/x.ts: src/blocks/lib/ holds flat .ts helpers, each with a sibling test: no folders, no React, no feature.json.",
-      "src/blocks/lib/view.tsx: src/blocks/lib/ holds flat .ts helpers, each with a sibling test: no folders, no React, no feature.json.",
+      "src/blocks/shared/nested/x.ts: src/blocks/shared/ holds flat .ts helpers, each with a sibling test: no folders, no React, no feature.json.",
+      "src/blocks/shared/view.tsx: src/blocks/shared/ holds flat .ts helpers, each with a sibling test: no folders, no React, no feature.json.",
       "src/blocks/stray.ts: features are folders; move this into one.",
     ]);
   });

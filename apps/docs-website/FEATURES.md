@@ -7,7 +7,7 @@ to a feature, add a line under Decisions or History in its TIMELINE.md.
 
 ## Blocks
 
-What the template ships, in `src/blocks/`. Shared pure helpers sit in `src/blocks/lib/`.
+What the template ships, in `src/blocks/`. Shared pure helpers sit in `src/blocks/shared/`.
 Nothing here imports from `src/features/`.
 
 - **analytics** (required): A typed event catalog, an Analytics service with console, PostHog and Analytics Engine adapters, the browser helpers that send page views and web vitals, and /api/events. Requires: nothing. [TIMELINE.md](src/blocks/analytics/TIMELINE.md)

@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { setting } from "#/app/env.ts";
 import type { AuthPluginFactory } from "#/blocks/auth/api/auth.ts";
 import { Email, type Mail } from "#/blocks/email/api/email.ts";
-import { binding } from "#/blocks/lib/binding.ts";
+import { binding } from "#/blocks/shared/binding.ts";
 import { CODE_LENGTH } from "./constants.ts";
 import { codeMail } from "./lib/mails.ts";
 
