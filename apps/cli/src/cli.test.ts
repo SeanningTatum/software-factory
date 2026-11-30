@@ -143,12 +143,12 @@ describe("the command line", () => {
     const dir = scratch();
     expect(cli(["app", "--yes", "--no-install", "--features", "kv"], dir).status).toBe(0);
     const app = join(dir, "app");
-    writeFileSync(join(app, "src/features/core/kv/mine.ts"), "// mine\n");
+    writeFileSync(join(app, "src/blocks/kv/mine.ts"), "// mine\n");
     const refused = cli(["remove", "kv"], app);
     expect(refused.status).toBe(1);
     expect(refused.stderr).toContain("kv has uncommitted changes");
-    expect(existsSync(join(app, "src/features/core/kv/mine.ts"))).toBe(true);
+    expect(existsSync(join(app, "src/blocks/kv/mine.ts"))).toBe(true);
     expect(cli(["remove", "kv", "--force"], app).status).toBe(0);
-    expect(existsSync(join(app, "src/features/core/kv"))).toBe(false);
+    expect(existsSync(join(app, "src/blocks/kv"))).toBe(false);
   }, 20_000); // a scaffold and two removals: over 5 s on a busy CI runner
 });
