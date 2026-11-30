@@ -1,0 +1,15 @@
+---
+title: CLI
+description: "Every create-software-factory command."
+---
+
+| Command | What it does |
+| --- | --- |
+| `create [dir]` | Create a project. The default: `create-software-factory my-saas`. |
+| `add <block>` | Add a block, and the blocks it needs, to this project. |
+| `remove <block>` | Remove a block and everything it owns. |
+| `setup` | Create the Cloudflare resources, migrate, set secrets and deploy. |
+| `github` | Put the project on GitHub with branch rules and deploy settings. |
+| `harness check \| sync` | Show local edits to `.claude/`, or update it from this CLI's copy. |
+
+`create-software-factory --help` lists every flag.

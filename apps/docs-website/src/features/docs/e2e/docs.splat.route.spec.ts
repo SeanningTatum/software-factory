@@ -3,8 +3,8 @@ import { expectAccessible } from "#/app/testing/e2e.ts";
 
 test("@golden /docs shows the first page with its sidebar", async ({ page }) => {
   await page.goto("/docs");
-  await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Features" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Quick start" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Philosophy" }).first()).toBeVisible();
   await expectAccessible(page);
 });
 

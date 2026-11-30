@@ -1,0 +1,31 @@
+---
+title: All blocks
+description: The parts a project is built from.
+---
+
+A block owns one folder and wires itself into the project. `create-software-factory add <block>`
+puts one in, with the blocks it needs; `remove <block>` takes it out.
+
+## You choose
+
+| Block | What you get |
+| --- | --- |
+| [`db`](/docs/blocks/db) | Cloudflare D1 (SQLite) through Drizzle, as an Effect Database service, with real-SQL tests. |
+| [`kv`](/docs/blocks/kv) | A Workers KV namespace behind a typed, Schema-checked KeyValue service with a read-through cache helper. |
+| [`email`](/docs/blocks/email) | Transactional email through Cloudflare Email Service, as an Effect Email service over the send_email binding. With auth, adds password reset, email verification and sign-in by code. |
+| [`email-templates`](/docs/blocks/email-templates) | The one look every mail shares, as React Email components (layout, text, button, code), and renderMail, which turns a mail into the HTML and plain text Email.send takes. |
+| [`auth`](/docs/blocks/auth) | Better Auth with email and password, sessions in D1, rate-limited sign-in and sign-up. |
+| [`auth-email`](/docs/blocks/auth-email) | What auth does with email, through Better Auth's emailOTP plugin: a code to verify the address at sign-up, to reset a password, and to sign in without one. |
+| [`billing`](/docs/blocks/billing) | Stripe subscriptions through Better Auth's Stripe plugin: checkout, customer portal and webhooks. |
+| [`uploads`](/docs/blocks/uploads) | Per-user file uploads to R2 with size, type and magic-byte checks, a rate limit and an upload state machine. |
+| [`workflows`](/docs/blocks/workflows) | A durable onboarding Cloudflare Workflow whose steps are Effects, in the order a state machine sets. |
+
+## In every project
+
+| Block | What you get |
+| --- | --- |
+| [`observability`](/docs/blocks/observability) | JSON logs stamped with the request id and user, redaction, error reports to the console or Sentry, an optional alert webhook, and /api/browser-report. |
+| [`analytics`](/docs/blocks/analytics) | A typed event catalog, an Analytics service with console, PostHog and Analytics Engine adapters, the browser helpers that send page views and web vitals, and /api/events. |
+| [`ui`](/docs/blocks/ui) | shadcn/ui components, the cn helper, useHydrated, and the site header and footer. |
+| [`consent`](/docs/blocks/consent) | The cookie consent banner and its state machine, the cookie settings button, and the analytics tracker that waits for consent. Honours Do Not Track and Global Privacy Control. |
+| [`home`](/docs/blocks/home) | The home page and the /api/health check. |
