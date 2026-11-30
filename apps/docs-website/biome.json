@@ -18,7 +18,8 @@
       "!software-factory.json",
       "!harness.lock.json",
       "!.tanstack",
-      "!.claude"
+      "!.claude",
+      "!.impeccable"
     ]
   },
   "overrides": [
