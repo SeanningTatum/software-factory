@@ -22,7 +22,7 @@ import { FAQS } from "../lib/faqs.ts";
 const REPO = "https://github.com/SeanningTatum/software-factory";
 const TITLE = "SaaS Starter for Cloudflare Workers | Software Factory";
 const DESCRIPTION =
-  "Open-source SaaS boilerplate for Cloudflare Workers. Pick your blocks, get a tested TanStack Start app with D1, auth and Stripe, plus a Claude Code harness.";
+  "Open-source, production-grade SaaS starter for Cloudflare Workers. Pick your blocks, get a tested TanStack Start app and a Claude Code harness to build on.";
 const SOCIAL_TITLE = "Start every SaaS from a factory";
 const SOCIAL_DESCRIPTION =
   "One command builds a SaaS on Cloudflare Workers from the blocks you pick, wired and tested. Claude Code gets the workflows to keep building.";
@@ -113,7 +113,7 @@ function Home() {
           className={`${WRAP} relative z-10 pt-[clamp(3rem,9vh,6.5rem)] pb-6 lg:min-h-[min(88vh,50rem)] lg:pb-24`}
         >
           <p className="mb-5 font-mono text-sm text-muted-foreground">
-            Open-source SaaS starter for Cloudflare Workers
+            Production-grade SaaS starter with a Claude Code harness
           </p>
           <h1 className="text-[clamp(2.75rem,6.2vw,5.25rem)] leading-[1.02] font-medium tracking-[-0.035em] text-balance lg:max-w-[9.5ch]">
             Start every SaaS from a factory.
