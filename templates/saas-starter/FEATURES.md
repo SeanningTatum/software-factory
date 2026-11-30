@@ -5,28 +5,28 @@
 Read this list, then the feature's TIMELINE.md, before you change a feature. With every change
 to a feature, add a line under Decisions or History in its TIMELINE.md.
 
-## Core modules
+## Blocks
 
-Shared modules in `src/features/core/`, each of one kind: components only, or services and helpers
-only. Shared pure helpers sit in `src/features/core/lib/`.
+What the template ships, in `src/blocks/`. Shared pure helpers sit in `src/blocks/lib/`.
+Nothing here imports from `src/features/`.
 
-- **analytics** (required): A typed event catalog, an Analytics service with console, PostHog and Analytics Engine adapters, the browser helpers that send page views and web vitals, and /api/events. Requires: nothing. [TIMELINE.md](src/features/core/analytics/TIMELINE.md)
-- **observability** (required): JSON logs stamped with the request id and user, redaction, error reports to the console or Sentry, an optional alert webhook, and /api/browser-report. Requires: nothing. [TIMELINE.md](src/features/core/observability/TIMELINE.md)
-- **ui** (required): shadcn/ui components, the cn helper, useHydrated, and the site header and footer. Requires: nothing. [TIMELINE.md](src/features/core/ui/TIMELINE.md)
-- **db** (optional): Cloudflare D1 (SQLite) through Drizzle, as an Effect Database service, with real-SQL tests. Requires: nothing. [TIMELINE.md](src/features/core/db/TIMELINE.md)
-- **email** (optional): Transactional email through Cloudflare Email Service, as an Effect Email service over the send_email binding. With auth, adds password reset, email verification and sign-in by code. Requires: nothing. [TIMELINE.md](src/features/core/email/TIMELINE.md)
-- **email-templates** (auto): The one look every mail shares, as React Email components (layout, text, button, code), and renderMail, which turns a mail into the HTML and plain text Email.send takes. Requires: email. [TIMELINE.md](src/features/core/email-templates/TIMELINE.md)
-- **kv** (optional): A Workers KV namespace behind a typed, Schema-checked KeyValue service with a read-through cache helper. Requires: nothing. [TIMELINE.md](src/features/core/kv/TIMELINE.md)
+- **analytics** (required): A typed event catalog, an Analytics service with console, PostHog and Analytics Engine adapters, the browser helpers that send page views and web vitals, and /api/events. Requires: nothing. [TIMELINE.md](src/blocks/analytics/TIMELINE.md)
+- **consent** (required): The cookie consent banner and its state machine, the cookie settings button, and the analytics tracker that waits for consent. Honours Do Not Track and Global Privacy Control. Requires: nothing. [TIMELINE.md](src/blocks/consent/TIMELINE.md)
+- **observability** (required): JSON logs stamped with the request id and user, redaction, error reports to the console or Sentry, an optional alert webhook, and /api/browser-report. Requires: nothing. [TIMELINE.md](src/blocks/observability/TIMELINE.md)
+- **ui** (required): shadcn/ui components, the cn helper, useHydrated, and the site header and footer. Requires: nothing. [TIMELINE.md](src/blocks/ui/TIMELINE.md)
+- **db** (optional): Cloudflare D1 (SQLite) through Drizzle, as an Effect Database service, with real-SQL tests. Requires: nothing. [TIMELINE.md](src/blocks/db/TIMELINE.md)
+- **auth** (optional): Better Auth with email and password, sessions in D1, rate-limited sign-in and sign-up. Requires: db. [TIMELINE.md](src/blocks/auth/TIMELINE.md)
+- **email** (optional): Transactional email through Cloudflare Email Service, as an Effect Email service over the send_email binding. With auth, adds password reset, email verification and sign-in by code. Requires: nothing. [TIMELINE.md](src/blocks/email/TIMELINE.md)
+- **email-templates** (auto): The one look every mail shares, as React Email components (layout, text, button, code), and renderMail, which turns a mail into the HTML and plain text Email.send takes. Requires: email. [TIMELINE.md](src/blocks/email-templates/TIMELINE.md)
+- **auth-email** (auto): What auth does with email, through Better Auth's emailOTP plugin: a code to verify the address at sign-up, to reset a password, and to sign in without one. Requires: auth, email, email-templates. [TIMELINE.md](src/blocks/auth-email/TIMELINE.md)
+- **billing** (optional): Stripe subscriptions through Better Auth's Stripe plugin: checkout, customer portal and webhooks. Requires: auth. [TIMELINE.md](src/blocks/billing/TIMELINE.md)
+- **kv** (optional): A Workers KV namespace behind a typed, Schema-checked KeyValue service with a read-through cache helper. Requires: nothing. [TIMELINE.md](src/blocks/kv/TIMELINE.md)
+- **workflows** (optional): The pieces a feature builds a durable Cloudflare Workflow from: an entrypoint whose steps are Effects, step tracing, and a client that starts one run per id. Requires: nothing. [TIMELINE.md](src/blocks/workflows/TIMELINE.md)
+- **uploads** (optional): Per-user file uploads to R2 with size, type and magic-byte checks, a rate limit and an upload state machine. Requires: auth. [TIMELINE.md](src/blocks/uploads/TIMELINE.md)
 
 ## Features
 
-Everything with pages, or with components and logic of its own, in `src/features/`. Your
-own features go here too.
+Your own features, in `src/features/`. Each has a feature.json, like a block.
 
-- **consent** (required): The cookie consent banner and its state machine, the cookie settings button, and the analytics tracker that waits for consent. Honours Do Not Track and Global Privacy Control. Requires: nothing. [TIMELINE.md](src/features/consent/TIMELINE.md)
 - **home** (required): The home page and the /api/health check. Requires: nothing. [TIMELINE.md](src/features/home/TIMELINE.md)
-- **auth** (optional): Better Auth with email and password, sessions in D1, rate-limited sign-in and sign-up. Requires: db. [TIMELINE.md](src/features/auth/TIMELINE.md)
-- **auth-email** (auto): What auth does with email, through Better Auth's emailOTP plugin: a code to verify the address at sign-up, to reset a password, and to sign in without one. Requires: auth, email, email-templates. [TIMELINE.md](src/features/auth-email/TIMELINE.md)
-- **billing** (optional): Stripe subscriptions through Better Auth's Stripe plugin: checkout, customer portal and webhooks. Requires: auth. [TIMELINE.md](src/features/billing/TIMELINE.md)
-- **uploads** (optional): Per-user file uploads to R2 with size, type and magic-byte checks, a rate limit and an upload state machine. Requires: auth. [TIMELINE.md](src/features/uploads/TIMELINE.md)
-- **workflows** (optional): A durable onboarding Cloudflare Workflow whose steps are Effects, in the order a state machine sets. Requires: nothing. [TIMELINE.md](src/features/workflows/TIMELINE.md)
+- **onboarding** (optional): A durable onboarding Cloudflare Workflow, built on the workflows block, whose steps run in the order a state machine sets. Requires: workflows. [TIMELINE.md](src/features/onboarding/TIMELINE.md)

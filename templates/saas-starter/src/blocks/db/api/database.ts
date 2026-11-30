@@ -1,0 +1,46 @@
+import { drizzle } from "drizzle-orm/d1";
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+import { Context, Effect, Layer } from "effect";
+import { CloudflareEnv } from "#/app/env.ts";
+import { NotConfigured } from "#/app/errors.ts";
+import { binding } from "#/blocks/lib/binding.ts";
+import { outsideCall } from "#/blocks/lib/call.ts";
+import { DatabaseError } from "../errors.ts";
+
+export type Db = BaseSQLiteDatabase<"async", unknown>;
+
+export class Database extends Context.Service<
+  Database,
+  {
+    readonly db: Db | undefined;
+    readonly query: <A>(
+      operation: string,
+      run: (db: Db) => Promise<A>,
+    ) => Effect.Effect<A, DatabaseError | NotConfigured>;
+  }
+>()("app/features/db/Database") {
+  static readonly fromDb = (db: Db) =>
+    Database.of({
+      db,
+      query: (operation, run) =>
+        outsideCall(
+          `db.${operation}`,
+          () => run(db),
+          (cause) => new DatabaseError({ operation, cause }),
+        ),
+    });
+
+  static readonly unconfigured = Database.of({
+    db: undefined,
+    query: () => Effect.fail(new NotConfigured({ setting: "DB (D1 binding)" })),
+  });
+
+  static readonly layer = Layer.effect(
+    Database,
+    Effect.gen(function* () {
+      const env = yield* CloudflareEnv;
+      const d1 = binding<D1Database>(env, "DB");
+      return d1 ? Database.fromDb(drizzle(d1) as unknown as Db) : Database.unconfigured;
+    }),
+  );
+}

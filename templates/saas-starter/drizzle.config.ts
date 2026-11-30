@@ -1,11 +1,11 @@
 import { defineConfig } from "drizzle-kit";
 
 /**
- * Every feature and core module keeps its tables in its own schema.ts; migrations are one shared
+ * Every block and feature keeps its tables in its own schema.ts; migrations are one shared
  * sequence.
  */
 export default defineConfig({
   dialect: "sqlite",
-  schema: ["./src/features/*/schema.ts", "./src/features/core/*/schema.ts"],
+  schema: ["./src/blocks/*/schema.ts", "./src/features/*/schema.ts"],
   out: "./drizzle",
 });

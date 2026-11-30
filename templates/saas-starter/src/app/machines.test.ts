@@ -20,7 +20,6 @@ const machines = Object.entries(modules).flatMap(([path, mod]) =>
 );
 
 const FEATURES = "src/features";
-const CORE = "src/features/core";
 const print = process.env.PRINT_MACHINES === "1";
 
 const withTimeline = (dir: string) =>
@@ -29,7 +28,7 @@ const withTimeline = (dir: string) =>
         .map((name) => `${dir}/${name}`)
         .filter((folder) => existsSync(join(folder, "TIMELINE.md")))
     : [];
-const features = [...withTimeline(CORE), ...withTimeline(FEATURES)];
+const features = ["src/blocks", FEATURES].flatMap(withTimeline);
 
 const docsOf = (folder: string): ReadonlyArray<MachineDoc> =>
   machines

@@ -63,25 +63,26 @@ rule is there.
 ```
 src/
   app/                   the kernel: runtime, request, env, errors, middleware
-  features/
-    core/<name>/         a core module: db, kv, email, email-templates, observability, analytics, ui
-    core/lib/            shared pure helpers, such as outsideCall and binding
-    <name>/              a feature: consent, home, auth, auth-email, billing, uploads, workflows, and yours
+  blocks/                what the factory ships; `add` and `remove` change it
+    <name>/              a block: db, kv, email, email-templates, observability, analytics, ui, consent,
+                         auth, auth-email, billing, uploads, workflows
+    lib/                 shared pure helpers, such as outsideCall and binding
+  features/<name>/       your own features, starting with home and onboarding
   gen/                   made by `bun run blocks:sync`; never edit
   routes/__root.tsx      the only route outside a feature
 ```
 
-Core holds shared modules of one kind: components only (`ui`, `email-templates`), or services and helpers only (`db`,
-`kv`, `email`, `observability`, `analytics`). A module with both, or with a page, is a feature and lives
-beside `auth` and `billing`; put your own product features there too. `core/lib/` holds pure
-helpers that two or more features use.
+A block and a feature have the same shape: one folder with a `feature.json`. Blocks are what the
+factory ships; your own product features go in `src/features/`. Nothing in `src/blocks/` imports from
+`src/features/`. `src/blocks/lib/` holds pure helpers that two or more of them use.
 
 Each feature or module lives in its own folder and nothing else. `observability`, `analytics`,
 `ui`, `consent` and `home` are required and always on. `db`, `kv`, `email`, `auth`, `billing`,
-`uploads` and `workflows` are optional and come and go, wherever they live; `auth-email` is on
-whenever `auth` and `email` both are, and `email-templates` whenever `email` is. A feature's `routes/` folder is
+`uploads`, `workflows` and the `onboarding` feature are optional and come and go, wherever they
+live; `auth-email` is on whenever `auth` and `email` both are, and `email-templates` whenever
+`email` is. A feature's `routes/` folder is
 served from the URL root, so
-`src/features/auth/routes/login.tsx` is `/login`. What features share (the runtime's layers, the
+`src/blocks/auth/routes/login.tsx` is `/login`. What features share (the runtime's layers, the
 error map, the event catalog, the nav, the route tree, wrangler bindings, `.dev.vars.example`) is
 built from their `feature.json` by `bun run blocks:sync`.
 
@@ -90,7 +91,7 @@ bunx create-software-factory add kv
 bunx create-software-factory remove kv
 ```
 
-`FEATURES.md` lists every core module and feature in one line each. Each one's `TIMELINE.md` says
+`FEATURES.md` lists every block and feature in one line each. Each one's `TIMELINE.md` says
 what it is, what it is wired to and why it is built the way it is: a block that `blocks:sync`
 writes, the diagrams of its machines, and Decisions and History lines people write. Read both
 before changing a feature, and add a line to its timeline with the change.
@@ -101,8 +102,8 @@ Every mail is a React Email component wrapped in `MailLayout`, so they all look 
 Never hand-write mail HTML. To add one:
 
 1. Write the mail in your feature's `components/`, from the parts in
-   `src/features/core/email-templates/components/mail.tsx`: `MailLayout`, `MailText`, `MailButton`
-   and `MailCode`. `src/features/auth-email/components/code-mail.tsx` is one to copy.
+   `src/blocks/email-templates/components/mail.tsx`: `MailLayout`, `MailText`, `MailButton`
+   and `MailCode`. `src/blocks/auth-email/components/code-mail.tsx` is one to copy.
 2. Render it with `renderMail`, which returns the HTML and a plain-text part made from it, and hand
    both to `Email.send` with a subject and a recipient.
 3. Keep codes and secrets out of the `preview`: inboxes and lock screens show it.

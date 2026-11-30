@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import { optedOutFrom, readConsent } from "#/features/consent/lib/consent.ts";
+import { optedOutFrom, readConsent } from "#/blocks/consent/lib/consent.ts";
 import { runEffect } from "./run-effect.ts";
 import { currentViewer } from "./viewer.ts";
 
