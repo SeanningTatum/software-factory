@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { defaultFeatureLayout as layout } from "./config.ts";
 import { newEntries, timelineProblems, touchedFeatures } from "./timeline.ts";
 
 const doc = (generated: string, hand: string) =>
@@ -34,22 +35,22 @@ describe("touchedFeatures", () => {
       "src/features/kv/layer.ts",
       "src/features/README.md",
     ];
-    expect([...touchedFeatures("src/features", changed)]).toEqual([
-      ["kv", ["api/key-value.ts", "layer.ts"]],
+    expect([...touchedFeatures(layout, changed)]).toEqual([
+      ["src/features/kv", ["api/key-value.ts", "layer.ts"]],
     ]);
   });
 
-  test("keys a core module by its folder and leaves out core/lib", () => {
+  test("keys each feature by its folder and leaves out blocks/lib", () => {
     const changed = [
-      "src/features/core/kv/api/key-value.ts",
-      "src/features/core/kv/TIMELINE.md",
-      "src/features/core/lib/call.ts",
-      "src/features/core/README.md",
+      "src/blocks/kv/api/key-value.ts",
+      "src/blocks/kv/TIMELINE.md",
+      "src/blocks/lib/call.ts",
+      "src/blocks/README.md",
       "src/features/auth/api/auth.ts",
     ];
-    expect([...touchedFeatures("src/features", changed)]).toEqual([
-      ["auth", ["api/auth.ts"]],
-      ["core/kv", ["api/key-value.ts"]],
+    expect([...touchedFeatures(layout, changed)]).toEqual([
+      ["src/blocks/kv", ["api/key-value.ts"]],
+      ["src/features/auth", ["api/auth.ts"]],
     ]);
   });
 });
@@ -59,29 +60,32 @@ describe("timelineProblems", () => {
 
   test("passes when each changed feature has a new line", () => {
     const timelines = new Map([
-      ["kv", { before: doc("", ""), after: doc("", "- 2026-11-25 — Cache misses. Why: x.") }],
-      ["db", { before: undefined, after: doc("", "- 2026-11-25 — First.") }],
+      [
+        "src/features/kv",
+        { before: doc("", ""), after: doc("", "- 2026-11-25 — Cache misses. Why: x.") },
+      ],
+      ["src/features/db", { before: undefined, after: doc("", "- 2026-11-25 — First.") }],
     ]);
-    expect(timelineProblems("src/features", changed, timelines)).toEqual([]);
+    expect(timelineProblems(layout, changed, timelines)).toEqual([]);
   });
 
   test("fails a feature whose timeline only changed in the generated part", () => {
     const timelines = new Map([
-      ["kv", { before: doc("# KV", ""), after: doc("# KV v2", "") }],
-      ["db", { before: doc("", ""), after: doc("", "- 2026-11-25 — x") }],
+      ["src/features/kv", { before: doc("# KV", ""), after: doc("# KV v2", "") }],
+      ["src/features/db", { before: doc("", ""), after: doc("", "- 2026-11-25 — x") }],
     ]);
-    expect(timelineProblems("src/features", changed, timelines)).toEqual([
+    expect(timelineProblems(layout, changed, timelines)).toEqual([
       {
-        feature: "kv",
+        feature: "src/features/kv",
         message:
-          'kv changed (api/key-value.ts) with no new line in src/features/kv/TIMELINE.md. Add "- YYYY-MM-DD — what and why" under ## Decisions or ## History.',
+          'src/features/kv changed (api/key-value.ts) with no new line in src/features/kv/TIMELINE.md. Add "- YYYY-MM-DD — what and why" under ## Decisions or ## History.',
       },
     ]);
   });
 
   test("skips a removed feature and a change only to TIMELINE.md", () => {
-    const timelines = new Map([["kv", { before: doc("", ""), after: undefined }]]);
+    const timelines = new Map([["src/features/kv", { before: doc("", ""), after: undefined }]]);
     const onlyTimeline = ["src/features/db/TIMELINE.md", ...changed.slice(0, 1)];
-    expect(timelineProblems("src/features", onlyTimeline, timelines)).toEqual([]);
+    expect(timelineProblems(layout, onlyTimeline, timelines)).toEqual([]);
   });
 });

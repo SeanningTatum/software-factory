@@ -21,7 +21,7 @@ const offence = (n: ts.Node): string | undefined => {
 export const sharedLib: Rule = {
   id: "shared-lib",
   description:
-    "core/lib holds pure helpers: plain functions and Effect functions, no services, layers or React.",
+    "blocks/lib holds pure helpers: plain functions and Effect functions, no services, layers or React.",
   check: ({ file, source, config }) => {
     if (placeOf(config.featureLayout, file)?.kind !== "lib") return [];
     const out: Array<{ line: number; message: string }> = [];
@@ -30,7 +30,7 @@ export const sharedLib: Rule = {
       if (what) {
         out.push({
           line: source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1,
-          message: `${what}; core/lib holds pure helpers (Effect functions are fine, services, layers and React are not). Put this in a core module.`,
+          message: `${what}; blocks/lib holds pure helpers (Effect functions are fine, services, layers and React are not). Put this in a block.`,
         });
         return;
       }
