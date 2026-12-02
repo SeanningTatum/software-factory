@@ -283,6 +283,15 @@ const DEPLOY_FIX: Readonly<Record<string, string>> = {
   [DEPLOY_SECRET]: "run `gh secret set CLOUDFLARE_API_TOKEN`",
 };
 
+/** The Cloudflare account, or undefined when it can't be told, as when packages aren't installed. */
+const lookupAccount = (root: string) => {
+  try {
+    return accountId(projectWrangler(root));
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * What deploy.yml needs from this machine: the Cloudflare account, the two URLs and the token. The
  * URLs are each environment's APP_URL, because /api/health refuses any other. Nothing is guessed.
@@ -290,7 +299,7 @@ const DEPLOY_FIX: Readonly<Record<string, string>> = {
 export const deployInputs = async (root: string, gh: Cli, hasRepository: boolean) => {
   if (!existsSync(join(root, WRANGLER_FILE))) return undefined; // not made from the template
   const variables = {
-    [DEPLOY_SWITCH]: process.env.CLOUDFLARE_ACCOUNT_ID || accountId(projectWrangler(root)),
+    [DEPLOY_SWITCH]: process.env.CLOUDFLARE_ACCOUNT_ID || lookupAccount(root),
     STAGING_URL: appUrl(root, "staging"),
     PRODUCTION_URL: appUrl(root, "production"),
   };

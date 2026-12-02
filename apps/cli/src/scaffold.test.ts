@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadManifests } from "@seanningtatum/software-factory-blocks";
 import { parse } from "jsonc-parser";
-import { add, remove } from "./commands.ts";
+import { add, deployInputs, remove } from "./commands.ts";
 import {
   blankSettings,
   hasTables,
@@ -420,6 +420,25 @@ describe("scaffold", () => {
     }
     expect(existsSync(join(dir, "src/blocks/auth/feature.json"))).toBe(true);
     expect([...namespaceIds(dir)].some((id) => /^[12]00\d$/.test(id))).toBe(false);
+  });
+
+  test("deploy inputs report the account as unset when wrangler isn't installed", async () => {
+    const dir = target();
+    scaffold({
+      templateDir: TEMPLATE,
+      harnessDir: undefined,
+      targetDir: dir,
+      name: "nopkg",
+      features: [],
+    });
+    const saved = process.env.CLOUDFLARE_ACCOUNT_ID;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    try {
+      const inputs = await deployInputs(dir, () => ({ ok: false, stdout: "", stderr: "" }), false);
+      expect(inputs?.variables.CLOUDFLARE_ACCOUNT_ID).toBeUndefined();
+    } finally {
+      if (saved !== undefined) process.env.CLOUDFLARE_ACCOUNT_ID = saved;
+    }
   });
 
   test("accepts the old block names d1 and r2", () => {
