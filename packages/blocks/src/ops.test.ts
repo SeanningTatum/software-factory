@@ -135,6 +135,18 @@ describe("removeBlock without force", () => {
   });
 });
 
+describe("list", () => {
+  test("offers what remove accepts: not required, not auto", () => {
+    const root = project();
+    const bin = join(import.meta.dirname, "bin.ts");
+    const out = spawnSync("bun", [bin, "list"], { cwd: root, encoding: "utf8" }).stdout;
+    const names = out.split("\n").map((line) => line.split(" ")[0]);
+    expect(names).toContain("kv");
+    expect(names).not.toContain("auth-kv");
+    expect(names).not.toContain("home");
+  });
+});
+
 describe("addBlock", () => {
   test("copies nothing when the project cannot be synced", () => {
     const template = project();

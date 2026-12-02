@@ -12,7 +12,7 @@ const usage = `software-factory-blocks <command>
                     generated block of each feature's TIMELINE.md from feature.json files
   check             fail when generated files are stale, a file has no owner, or an import
                     crosses a feature boundary
-  list              list what can be removed: optional blocks and features
+  list              list what can be removed: optional blocks and features (not the auto ones)
   remove <feature>  delete a block or feature and everything it owns; refuses when its
                     files have uncommitted changes, unless --force
 
@@ -32,7 +32,7 @@ const commands: Record<string, () => number | undefined> = {
   },
   list: () => {
     for (const [name, m] of loadManifests(root)) {
-      if (!m.required) console.log(`${name.padEnd(10)} ${m.description}`);
+      if (!m.required && !m.auto) console.log(`${name.padEnd(10)} ${m.description}`);
     }
     return 0;
   },
