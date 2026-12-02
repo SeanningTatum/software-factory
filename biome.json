@@ -6,6 +6,7 @@
     "includes": [
       "**",
       "!claude",
+      "!.claude",
       "!.changeset",
       "!**/CHANGELOG.md",
       "!.github/ISSUE_TEMPLATE",
