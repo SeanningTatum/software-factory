@@ -24,6 +24,20 @@ jobs:
       pull-requests: write # to write the size table into the pull request's description
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the commit-size step reads the pull request's commits
+      - name: Each commit stays under the size limit
+        # The local pre-commit hook is the only other check, and --no-verify skips it. Merges and
+        # reverts replay written work, as in the hook.
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          for c in $(git rev-list --no-merges "origin/$BASE..HEAD"); do
+            case "$(git log -1 --format=%s "$c")" in 'Revert "'*) continue ;; esac
+            echo "$c"
+            sh .husky/pre-commit "$c"
+          done
       # Parses every workflow and the shell in each step, the template's too: a syntax error in
       # one is otherwise found only when it runs. SC2016 is single quotes kept on purpose.
       - name: The workflows parse

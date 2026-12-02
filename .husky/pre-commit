@@ -8,7 +8,11 @@ for head in MERGE_HEAD REVERT_HEAD CHERRY_PICK_HEAD; do
   if git rev-parse -q --verify "$head" >/dev/null; then exit 0; fi
 done
 
-added=$(git diff --cached --numstat -- . \
+# With a commit as its argument it measures that commit instead of the index: CI runs it on each
+# commit of a pull request.
+if [ -n "${1:-}" ]; then set -- "$1^" "$1"; else set -- --cached; fi
+
+added=$(git diff "$@" --numstat -- . \
   ':(exclude)bun.lock' ':(exclude)pnpm-lock.yaml' ':(exclude)package-lock.json' ':(exclude)yarn.lock' \
   ':(exclude,glob)**/*.md' \
   ':(exclude,glob)**/src/gen/**' \
