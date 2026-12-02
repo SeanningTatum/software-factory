@@ -27,12 +27,45 @@ describe("Uploads", () => {
     expect(JSON.stringify(exit)).toContain("type_mismatch");
   });
 
-  it("refuses once the user is over the rate limit", async () => {
+  const formRequest = (file: File, body?: ReadableStream) => {
+    const form = new FormData();
+    form.set("file", file);
+    return body
+      ? new Request("http://x/api/uploads", {
+          method: "POST",
+          body,
+          headers: { "content-type": "multipart/form-data; boundary=x" },
+          duplex: "half",
+        } as RequestInit)
+      : new Request("http://x/api/uploads", { method: "POST", body: form });
+  };
+
+  it("refuses an over-limit user before reading the request body", async () => {
     const uploads = Uploads.make(memoryBucket().bucket, {
       limit: async () => ({ success: false }),
     });
-    expect(JSON.stringify(await Effect.runPromiseExit(uploads.upload("u1", png())))).toContain(
-      "RateLimited",
+    let pulled = false;
+    const body = new ReadableStream(
+      {
+        pull(controller) {
+          pulled = true;
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const exit = await Effect.runPromiseExit(uploads.receive("u1", formRequest(png(), body)));
+    expect(JSON.stringify(exit)).toContain("RateLimited");
+    expect(pulled).toBe(false);
+  });
+
+  it("reads and stores the form's file once the limit allows it", async () => {
+    const uploads = Uploads.make(memoryBucket().bucket, { limit: async () => ({ success: true }) });
+    const stored = await Effect.runPromise(uploads.receive("u1", formRequest(png())));
+    expect(stored.name).toBe("cat.png");
+    const noFile = new Request("http://x/api/uploads", { method: "POST", body: new FormData() });
+    expect(JSON.stringify(await Effect.runPromiseExit(uploads.receive("u1", noFile)))).toContain(
+      "missing file",
     );
   });
 
@@ -99,6 +132,8 @@ describe("Uploads", () => {
     const uploads = Uploads.make(memoryBucket().bucket, {
       limit: () => Promise.reject(new Error("limiter down")),
     });
-    expect((await Effect.runPromise(uploads.upload("u1", png()))).name).toBe("cat.png");
+    expect((await Effect.runPromise(uploads.receive("u1", formRequest(png())))).name).toBe(
+      "cat.png",
+    );
   });
 });
