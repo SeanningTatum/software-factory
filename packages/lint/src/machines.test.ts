@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createMachine, fromPromise, setup } from "xstate";
+import { createMachine, fromPromise, setup, spawnChild } from "xstate";
 import { checkMachine, machinesBlock, toMermaid, withMachines } from "./machines.ts";
 
 const good = createMachine({
@@ -44,6 +44,20 @@ describe("checkMachine", () => {
     expect(checkMachine(m)).toContainEqual({
       state: "loading",
       message: "invokes an actor in the initial state; start it from an event instead",
+    });
+  });
+
+  test("refuses an initial state that spawns an actor in its entry", () => {
+    const m = setup({ actors: { load: fromPromise(async () => 1) } }).createMachine({
+      initial: "loading",
+      states: {
+        loading: { entry: spawnChild("load"), on: { DONE: "ready" } },
+        ready: { on: { RELOAD: "loading" } },
+      },
+    });
+    expect(checkMachine(m)).toContainEqual({
+      state: "loading",
+      message: "spawns an actor in the initial state's entry; spawn it from an event instead",
     });
   });
 
