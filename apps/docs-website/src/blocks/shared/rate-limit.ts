@@ -7,18 +7,30 @@ export interface Limiter {
 
 const WINDOW_SECONDS = 60;
 
+let warnedUnbound = false;
+
+const unbound = Effect.suspend(() => {
+  if (warnedUnbound) return Effect.void;
+  warnedUnbound = true;
+  return Effect.logWarning("rate limiter not bound: requests are not limited");
+});
+
 export const checkLimit = (limiter: Limiter | undefined, key: string) =>
   limiter
     ? Effect.tryPromise(() => limiter.limit({ key })).pipe(
         Effect.withSpan("RateLimit.check"),
-        Effect.catch(() => Effect.succeed({ success: true })),
+        Effect.catch((error) =>
+          Effect.logWarning("rate limiter failed: letting the request through", { error }).pipe(
+            Effect.as({ success: true }),
+          ),
+        ),
         Effect.flatMap(({ success }) =>
           success
             ? Effect.void
             : Effect.fail(new RateLimited({ retryAfterSeconds: WINDOW_SECONDS })),
         ),
       )
-    : Effect.void;
+    : unbound;
 
 const network = (address: string) => {
   if (!address.includes(":") || address.includes(".")) return address;

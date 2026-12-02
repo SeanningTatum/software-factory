@@ -1,7 +1,13 @@
-import { Effect, Exit } from "effect";
+import { Effect, Exit, Logger } from "effect";
 import { describe, expect, it } from "vitest";
 import { checkLimit, clientAddress } from "./rate-limit.ts";
 
+const warnings: Array<string> = [];
+const warned = Logger.layer([
+  Logger.make(({ message, logLevel }) => {
+    if (logLevel === "Warn") warnings.push(String(message));
+  }),
+]);
 const run = (success: boolean | "throws") =>
   Effect.runPromiseExit(
     checkLimit(
@@ -9,7 +15,7 @@ const run = (success: boolean | "throws") =>
         limit: async () => (success === "throws" ? Promise.reject(new Error("down")) : { success }),
       },
       "k",
-    ),
+    ).pipe(Effect.provide(warned)),
   );
 
 describe("checkLimit", () => {
@@ -17,10 +23,20 @@ describe("checkLimit", () => {
     expect(Exit.isSuccess(await run(true))).toBe(true));
   it("fails with RateLimited over the limit", async () =>
     expect(JSON.stringify(await run(false))).toContain("RateLimited"));
-  it("fails open when the limiter itself is down", async () =>
-    expect(Exit.isSuccess(await run("throws"))).toBe(true));
-  it("lets everything through without a binding", async () =>
-    expect(Exit.isSuccess(await Effect.runPromiseExit(checkLimit(undefined, "k")))).toBe(true));
+  it("fails open, with a warning, when the limiter itself is down", async () => {
+    warnings.length = 0;
+    expect(Exit.isSuccess(await run("throws"))).toBe(true);
+    expect(warnings.join()).toContain("rate limiter failed");
+  });
+  it("lets everything through without a binding, and warns once", async () => {
+    warnings.length = 0;
+    const unbound = () =>
+      Effect.runPromiseExit(checkLimit(undefined, "k").pipe(Effect.provide(warned)));
+    expect(Exit.isSuccess(await unbound())).toBe(true);
+    await unbound();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("not bound");
+  });
 });
 
 describe("clientAddress", () => {
