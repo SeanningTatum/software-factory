@@ -3,7 +3,6 @@ import { Effect } from "effect";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AppEnv } from "#/app/env.ts";
 import { env, handled, post } from "#/blocks/auth/api/test-auth.ts";
-import { CODE_PATHS } from "#/blocks/auth/constants.ts";
 import { authSchema, session, user } from "#/blocks/auth/schema.ts";
 import type { Db } from "#/blocks/db/api/database.ts";
 import { makeTestDb } from "#/blocks/db/api/test-database.ts";
@@ -44,13 +43,6 @@ describe("auth with email", () => {
 
   beforeAll(async () => {
     db = await makeTestDb(authSchema);
-  });
-
-  it.each(CODE_PATHS)("serves and rate limits %s", async (path) => {
-    const served = await call(path, {});
-    expect(served.response.status).not.toBe(404);
-    const limited = await Effect.runPromise(handled(db, post(path, {}), false, plugins));
-    expect(limited.response.status).toBe(429);
   });
 
   it("limits every POST route the email-otp plugin serves, by address and by mailbox", async () => {
