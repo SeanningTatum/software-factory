@@ -148,7 +148,13 @@ const crossing = (manifests: Features, owner: string, target: string): string | 
   return `feature "${owner}" imports feature "${target}" without listing it in "requires"`;
 };
 
-/** Which features import which, with the first file that does it. */
+/**
+ * `import type … from` and `export type … from`, which are erased at build and so can't make a cycle.
+ * shortcut: `import { type X }` still counts as a real import; parse the statements if that bites.
+ */
+const TYPE_ONLY = /^\s*(?:import|export)\s+type\s[^;]*?from\s*["'][^"']+["'];?/gm;
+
+/** Which features import which at run time, with the first file that does it. */
 type Edges = Map<string, Map<string, string>>;
 
 const importProblems = (
@@ -160,12 +166,14 @@ const importProblems = (
 ) => {
   const problems: Array<Problem> = [];
   const text = readFileSync(join(root, file), "utf8");
+  const runtime = new Set(importSpecifiers(text.replace(TYPE_ONLY, "")));
   for (const spec of importSpecifiers(text)) {
     const target = resolveImport(root, file, spec);
     const targetOwner = target ? ownerOf(target) : undefined;
     const message = targetOwner ? crossing(manifests, owner, targetOwner) : undefined;
     if (message) problems.push({ file, message: `${message} (${spec})` });
-    if (targetOwner && targetOwner !== owner && manifests.has(owner) && manifests.has(targetOwner))
+    const real = runtime.has(spec) && targetOwner && targetOwner !== owner;
+    if (real && manifests.has(owner) && manifests.has(targetOwner))
       edges.set(owner, new Map([[targetOwner, file], ...(edges.get(owner) ?? [])]));
   }
   return problems;

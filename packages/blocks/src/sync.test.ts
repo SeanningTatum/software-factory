@@ -187,6 +187,19 @@ describe("boundaryProblems", () => {
     ]);
   });
 
+  test("a type-only import makes no cycle", () => {
+    const root = project({
+      "src/blocks/ui/lib/a.ts": [
+        'import type { C } from "#/blocks/consent/lib/c.ts";',
+        "export type {",
+        "  D,",
+        '} from "#/blocks/consent/lib/c.ts";',
+      ].join("\n"),
+      "src/blocks/consent/lib/c.ts": 'import { a } from "#/blocks/ui/lib/a.ts";\n',
+    });
+    expect(messages(root)).toEqual([]);
+  });
+
   test("a feature may be named like a root folder", () => {
     const root = project({
       "src/features/features/feature.json": manifest("features"),
