@@ -224,7 +224,7 @@ function Home() {
       <section className={`${SECTION} pb-[clamp(4rem,9vw,7rem)]`}>
         <div className={WRAP}>
           <h2 className="max-w-[14ch] text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
-            Set it up once. Reuse it for every idea.
+            One command. A factory for every idea.
           </h2>
           <div className="mt-10">
             <CommandLine picked={picked} status={status} disabled={!ready} onCopy={copy} />

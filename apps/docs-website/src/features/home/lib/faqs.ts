@@ -1,7 +1,7 @@
 export const FAQS: ReadonlyArray<readonly [question: string, answer: string]> = [
   [
     "What is Software Factory?",
-    "Software Factory is an open-source CLI that builds a SaaS for Cloudflare Workers from the blocks you pick, such as a database, sign-in and billing. Each project comes with its tests, the checks that hold the code to its rules, and workflows for Claude Code. You set it up once and start every new idea from it.",
+    "Software Factory is an open-source CLI that builds a SaaS for Cloudflare Workers from the blocks you pick, such as a database, sign-in and billing. Each project comes with its tests, the checks that hold the code to its rules, and workflows for Claude Code. One command starts each new idea from a factory of its own.",
   ],
   [
     "What stack does Software Factory use?",

@@ -8,7 +8,7 @@
 [![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=SeanningTatum_tanstack-cf-saas-starter&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=SeanningTatum_tanstack-cf-saas-starter)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](apps/cli/package.json)
 
-A production-grade software factory starter built on Cloudflare: set it up once and start every new idea from it,
+A production-grade software factory starter built on Cloudflare: one command gives each new idea a factory of its own,
 instead of treating each project as bespoke work.
 
 It is for developers building their own SaaS or client work.
