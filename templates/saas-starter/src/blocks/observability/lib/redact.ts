@@ -2,12 +2,11 @@ const EMAIL = /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24
 const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 const SECRET_PAIR =
-  /\b(password|passwd|secret|token|api[_-]?key|authorization|cookie)(["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi;
+  /(password|passwd|secret|token|api[_-]?key|authorization|cookie)(["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi;
 const URL_USERINFO = /(\w{1,32}:\/\/)[^/\s:@]+:[^/\s@]+@/g;
 const STRIPE_KEY = /\b(sk|rk|whsec)_(live|test)?_?[A-Za-z0-9]{8,}/g;
 
-const SENSITIVE_KEYS =
-  /^(password|passwd|secret|token|api[_-]?key|authorization|cookie|set-cookie|session|dsn)$/i;
+const SENSITIVE_KEYS = /password|passwd|secret|token|api[_-]?key|authorization|cookie|session|dsn/i;
 const MAX_DEPTH = 6;
 const HASH_HEX = 16;
 
@@ -31,7 +30,8 @@ export const redactText = (text: string): string =>
 
 export const redact = (value: unknown, depth = 0): unknown => {
   if (typeof value === "string") return redactText(value);
-  if (depth > MAX_DEPTH || value === null || typeof value !== "object") return value;
+  if (value === null || typeof value !== "object") return value;
+  if (depth > MAX_DEPTH) return "[truncated]";
   if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));
   if (value instanceof Error) return { name: value.name, message: redactText(value.message) };
   return Object.fromEntries(
