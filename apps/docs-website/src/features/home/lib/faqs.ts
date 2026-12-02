@@ -21,11 +21,11 @@ export const FAQS: ReadonlyArray<readonly [question: string, answer: string]> = 
   ],
   [
     "How is Software Factory different from other starters or a SaaS template?",
-    "Software Factory keeps its CLI inside each project, so you can add or remove a block such as billing long after the first commit. Before each Software Factory release, every combination of blocks is built and passes the same gates. Each project can also include CI, deploy workflows and a Claude Code harness.",
+    "Software Factory keeps its CLI inside each project, so you can add or remove a block such as billing long after the first commit. Before each Software Factory release, every combination of blocks is built and passes the same gates. Each project can also include CI, deploy pipelines and proven workflows for Claude Code.",
   ],
   [
     "Do I need Claude Code to use Software Factory?",
-    "Software Factory works without Claude Code. Its harness is a folder of files, .claude/, that the CLI adds when you say yes, and the --no-claude flag leaves it out. The app, its tests and its checks run the same either way.",
+    "Software Factory works without Claude Code. Its workflows live in one folder, .claude/, that the CLI adds when you say yes, and the --no-claude flag leaves it out. The app, its tests and its checks run the same either way.",
   ],
   [
     "Can I add or remove a feature after the project exists?",

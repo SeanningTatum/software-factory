@@ -22,10 +22,10 @@ import { FAQS } from "../lib/faqs.ts";
 const REPO = "https://github.com/SeanningTatum/software-factory";
 const TITLE = "SaaS Starter for Cloudflare Workers | Software Factory";
 const DESCRIPTION =
-  "Open-source, production-grade SaaS starter for Cloudflare Workers. Pick your blocks, get a tested TanStack Start app and a Claude Code harness to build on.";
+  "Ship your idea on production-ready code. One command builds a SaaS on Cloudflare Workers with sign-in, billing, logging and tests wired, plus proven workflows.";
 const SOCIAL_TITLE = "Start every SaaS from a factory";
 const SOCIAL_DESCRIPTION =
-  "One command builds a SaaS on Cloudflare Workers from the blocks you pick, wired and tested. Claude Code gets the workflows to keep building.";
+  "Ship your idea on production-ready code: sign-in, billing, logging and tests wired in from the first commit, with proven workflows to keep building.";
 
 const FAQ_DATA = {
   "@context": "https://schema.org",
@@ -42,7 +42,7 @@ const STRUCTURED_DATA = {
   "@type": "SoftwareSourceCode",
   name: "Software Factory",
   description:
-    "An open-source CLI that builds a SaaS on TanStack Start and Cloudflare Workers from the blocks you pick, with the gates that test it and a Claude Code harness.",
+    "An open-source CLI that builds a SaaS on TanStack Start and Cloudflare Workers from the blocks you pick, with the gates that test it and proven workflows for coding agents.",
   url: SITE_URL,
   codeRepository: REPO,
   programmingLanguage: "TypeScript",
@@ -113,14 +113,15 @@ function Home() {
           className={`${WRAP} relative z-10 pt-[clamp(3rem,9vh,6.5rem)] pb-6 lg:min-h-[min(88vh,50rem)] lg:pb-24`}
         >
           <p className="mb-5 font-mono text-sm text-muted-foreground">
-            Production-grade SaaS starter with a Claude Code harness
+            Production-grade SaaS starter with proven workflows
           </p>
           <h1 className="text-[clamp(2.75rem,6.2vw,5.25rem)] leading-[1.02] font-medium tracking-[-0.035em] text-balance lg:max-w-[9.5ch]">
             Start every SaaS from a factory.
           </h1>
           <p className="mt-6 max-w-[34rem] text-[1.1875rem] text-muted-foreground">
-            One command builds a SaaS on TanStack Start and Cloudflare Workers from the blocks you
-            pick. It wires them, tests them and hands Claude Code the workflows to keep building.
+            Ship your idea on production-ready code. One command builds a TanStack Start SaaS on
+            Cloudflare Workers with sign-in, billing, logging and tests already wired, plus proven
+            workflows to keep building.
           </p>
           <BlockPicker picked={picked} disabled={!ready} onPick={pick} />
           <div className="mt-4">
@@ -182,7 +183,7 @@ function Home() {
 
       <section className={SECTION}>
         <div className={WRAP}>
-          <h2 className={H2}>Claude Code starts with the rules and a workflow.</h2>
+          <h2 className={H2}>Proven workflows, ready on the first commit.</h2>
           <p className={LEDE}>
             Each project ships a <code className="font-mono text-[0.92em]">.claude/</code> folder
             with the house rules, a command and a workflow. Before you build, open Claude Code and

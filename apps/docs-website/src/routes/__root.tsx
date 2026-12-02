@@ -22,7 +22,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Compose a SaaS from blocks with one command: TanStack Start on Cloudflare Workers, with a harness for Claude Code.",
+          "Compose a SaaS from blocks with one command: TanStack Start on Cloudflare Workers, with proven workflows for coding agents.",
       },
       { property: "og:site_name", content: APP_NAME },
       { property: "og:type", content: "website" },
