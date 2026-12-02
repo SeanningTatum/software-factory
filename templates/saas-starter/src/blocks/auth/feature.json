@@ -44,7 +44,7 @@
   },
   "packageJson": {
     "dependencies": {
-      "better-auth": "^1.7.27"
+      "better-auth": "^1.7.29"
     }
   }
 }
