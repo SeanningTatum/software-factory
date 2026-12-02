@@ -17,7 +17,7 @@ const ci = Boolean(process.env.CI);
 
 export default defineConfig({
   // Every spec assumes the Turnstile test keys from .dev.vars.example.
-  testDir: "src/features",
+  testDir: "src",
   testMatch: "**/e2e/*.spec.ts",
   fullyParallel: true,
   forbidOnly: ci,

@@ -55,17 +55,17 @@ export const runTimeline = (root: string, options: TimelineOptions = {}): Timeli
     ...paths(git(root, ["diff", "--name-only", "-z", "--no-renames", "--relative", from])),
     ...paths(git(root, ["ls-files", "-z", "--others", "--exclude-standard"])),
   ];
-  const { dir, core } = loadConfig(root).featureLayout;
+  const layout = loadConfig(root).featureLayout;
   const timelines = new Map<string, TimelineText>();
-  for (const feature of touchedFeatures(dir, changed, core.dir).keys()) {
-    const path = `${dir}/${feature}/${TIMELINE_FILE}`;
+  for (const feature of touchedFeatures(layout, changed).keys()) {
+    const path = `${feature}/${TIMELINE_FILE}`;
     const full = join(root, path);
     timelines.set(feature, {
       before: git(root, ["show", `${from}:./${path}`]),
       after: existsSync(full) ? readFileSync(full, "utf8") : undefined,
     });
   }
-  const problems = timelineProblems(dir, changed, timelines, core.dir);
+  const problems = timelineProblems(layout, changed, timelines);
   if (!problems.length) {
     return { code: 0, lines: [`timeline: every changed feature has a new line (base ${base}).`] };
   }

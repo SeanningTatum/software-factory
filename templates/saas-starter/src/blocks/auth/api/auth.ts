@@ -1,0 +1,72 @@
+// software-factory-lint allow comments
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { type AppEnv, setting } from "#/app/env.ts";
+import type { AnalyticsEvent } from "#/blocks/analytics/lib/catalog.ts";
+import type { Db } from "#/blocks/db/api/database.ts";
+import { authSchema } from "../schema.ts";
+
+const MIN_SECRET_LENGTH = 32;
+const SESSION_DAYS = 30;
+const DAY_SECONDS = 60 * 60 * 24;
+
+interface AuthPluginDeps {
+  readonly env: AppEnv;
+  readonly onEvent: (event: AnalyticsEvent, userId?: string) => void;
+  readonly onWarning: (message: string, details: Record<string, unknown>) => void;
+  readonly loggedErrors: () => number;
+}
+
+export type AuthLog = (level: "debug" | "info" | "warn" | "error", message: string) => void;
+export type AuthPluginFactory = (deps: AuthPluginDeps) => ReadonlyArray<BetterAuthPlugin>;
+
+export interface AuthConfig {
+  readonly secret: string;
+  readonly baseURL: string;
+  readonly trustedOrigins: ReadonlyArray<string>;
+}
+
+export const authConfig = (env: AppEnv): AuthConfig | { readonly missing: string } => {
+  const secret = setting(env, "BETTER_AUTH_SECRET");
+  if (!secret || secret.length < MIN_SECRET_LENGTH)
+    return { missing: "BETTER_AUTH_SECRET (32+ characters)" };
+  const baseURL = setting(env, "APP_URL");
+  if (!baseURL) return { missing: "APP_URL" };
+  if (!/^https?:\/\//.test(baseURL) || !URL.canParse(baseURL))
+    return { missing: "APP_URL (a full https:// URL)" };
+  const extra = (setting(env, "TRUSTED_ORIGINS") ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin && origin !== "*");
+  return {
+    secret,
+    baseURL,
+    trustedOrigins: [new URL(baseURL).origin, ...extra],
+  };
+};
+
+export const makeAuth = (
+  config: AuthConfig,
+  db: Db,
+  plugins: ReadonlyArray<BetterAuthPlugin>,
+  log: AuthLog,
+  tables: Record<string, unknown> = {},
+) =>
+  betterAuth({
+    secret: config.secret,
+    baseURL: config.baseURL,
+    basePath: "/api/auth",
+    trustedOrigins: [...config.trustedOrigins],
+    database: drizzleAdapter(db, { provider: "sqlite", schema: { ...authSchema, ...tables } }),
+    emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    session: {
+      expiresIn: SESSION_DAYS * DAY_SECONDS,
+      cookieCache: { enabled: true, maxAge: 5 * 60 },
+    },
+    // Workers rate-limit bindings guard sign-in and sign-up instead; see rate-limit.ts.
+    rateLimit: { enabled: false },
+    advanced: { useSecureCookies: config.baseURL.startsWith("https://") },
+    logger: { level: "warn", log: (level, message) => log(level, message) },
+    plugins: [...plugins, tanstackStartCookies()],
+  });

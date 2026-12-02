@@ -25,10 +25,10 @@ describe("glob", () => {
     expect(globToRegExp("src/{core,blocks}/**/*.ts").test("src/blocks/auth/layer.ts")).toBe(true);
     expect(globToRegExp("src/**/*.ts").test("src/a.ts")).toBe(true);
     expect(globToRegExp("src/*.ts").test("src/a/b.ts")).toBe(false);
-    const both = globToRegExp("src/features/{*,core/*}/routes/**");
-    expect(both.test("src/features/auth/routes/login.tsx")).toBe(true);
-    expect(both.test("src/features/core/kv/routes/api/kv.ts")).toBe(true);
-    expect(both.test("src/features/core/kv/lib/x.ts")).toBe(false);
+    const both = globToRegExp("src/{blocks,features/*}/*/routes/**");
+    expect(both.test("src/blocks/auth/routes/login.tsx")).toBe(true);
+    expect(both.test("src/features/a/b/routes/login.tsx")).toBe(true);
+    expect(both.test("src/blocks/kv/lib/x.ts")).toBe(false);
   });
 
   test("reads an unclosed brace as a literal instead of looping forever", () => {
@@ -38,7 +38,7 @@ describe("glob", () => {
 
 describe("files", () => {
   test("turns Windows separators into slashes", () => {
-    expect(toSlash("src\\features\\auth\\a.ts", "\\")).toBe("src/features/auth/a.ts");
+    expect(toSlash("src\\blocks\\auth\\a.ts", "\\")).toBe("src/blocks/auth/a.ts");
   });
 
   test("finds every import form and nothing in comments or strings", () => {
@@ -94,7 +94,7 @@ describe("lint", () => {
     test("passes paths, scripts and rules that exist, and skips placeholders", () => {
       const md = [
         "See `docs/a.md`, `docs/`; run `bun run test` or `bun run blocks:sync`.",
-        "The `no-throw` rule and (rule `shared-lib`) exist. Skipped: `src/features/<name>/`,",
+        "The `no-throw` rule and (rule `shared-lib`) exist. Skipped: `src/blocks/<name>/`,",
         "`src/**/*.ts`, `src/{a,b}.ts`, `routes/api/`, `bun run`, `origin/<base>`,",
         "a route `/docs/x` and a relative `../docs/x`.",
       ].join("\n");
@@ -217,46 +217,45 @@ describe("lint", () => {
   test("reports classes in React files or inside functions, not at the top of a .ts module", () => {
     const root = project({
       "src/core/a.tsx": "export class Store {}\nexport const A = () => <div />;",
-      "src/features/x/components/b.machine.ts": "export class Ctx {}",
+      "src/blocks/x/components/b.machine.ts": "export class Ctx {}",
       "src/core/c.ts": "export class Top {}\nexport const make = () => class Inner {};",
     });
     const found = lint(root).filter((f) => f.rule === "class-placement");
     expect(found.map((f) => `${f.file}:${f.rule}:${f.line}`)).toEqual([
+      "src/blocks/x/components/b.machine.ts:class-placement:1",
       "src/core/a.tsx:class-placement:1",
       "src/core/c.ts:class-placement:2",
-      "src/features/x/components/b.machine.ts:class-placement:1",
     ]);
   });
 
   test("sends error classes to their feature's errors.ts and leaves other classes alone", () => {
     const tagged = 'export class Boom extends Schema.TaggedError<Boom>()("Boom", {}) {}';
     const root = project({
-      "src/features/uploads/api/uploads.ts": `${tagged}\nexport class Uploads extends Context.Service<Uploads, {}>()("Uploads") {}`,
-      "src/features/uploads/errors.ts": tagged,
-      "src/features/uploads/api/errors.ts": tagged,
-      "src/features/core/kv/api/kv.ts":
-        'export class KvError extends Data.TaggedError("KvError") {}',
+      "src/blocks/uploads/api/uploads.ts": `${tagged}\nexport class Uploads extends Context.Service<Uploads, {}>()("Uploads") {}`,
+      "src/blocks/uploads/errors.ts": tagged,
+      "src/blocks/uploads/api/errors.ts": tagged,
+      "src/blocks/kv/api/kv.ts": 'export class KvError extends Data.TaggedError("KvError") {}',
       "src/app/edge.ts": "export class PublicError extends Error {}",
     });
     const found = lint(root).filter((f) => f.rule === "error-placement");
     expect(found.map((f) => `${f.file}:${f.line}:${f.message}`)).toEqual([
       "src/app/edge.ts:1:move PublicError to src/app/errors.ts",
-      "src/features/core/kv/api/kv.ts:1:move KvError to src/features/core/kv/errors.ts",
-      "src/features/uploads/api/errors.ts:1:move Boom to src/features/uploads/errors.ts",
-      "src/features/uploads/api/uploads.ts:1:move Boom to src/features/uploads/errors.ts",
+      "src/blocks/kv/api/kv.ts:1:move KvError to src/blocks/kv/errors.ts",
+      "src/blocks/uploads/api/errors.ts:1:move Boom to src/blocks/uploads/errors.ts",
+      "src/blocks/uploads/api/uploads.ts:1:move Boom to src/blocks/uploads/errors.ts",
     ]);
   });
 
   test("keeps a feature's server functions in its api/, and leaves the kernel alone", () => {
     const fn = 'export const get = createServerFn({ method: "GET" }).handler(() => 1);';
     const root = project({
-      "src/features/x/routes/page.tsx": fn,
-      "src/features/x/api/loaders.ts": fn,
+      "src/blocks/x/routes/page.tsx": fn,
+      "src/blocks/x/api/loaders.ts": fn,
       "src/app/shell.ts": fn,
     });
     const found = lint(root).filter((f) => f.rule === "server-fn-placement");
     expect(found.map((f) => `${f.file}:${f.line}:${f.message}`)).toEqual([
-      "src/features/x/routes/page.tsx:1:move this server function to src/features/x/api/ and import it here",
+      "src/blocks/x/routes/page.tsx:1:move this server function to src/blocks/x/api/ and import it here",
     ]);
   });
 
@@ -299,13 +298,13 @@ describe("lint", () => {
   test("reports an event type written beside a machine, not in the machine or a file without one", () => {
     const send = 'export type Send = (event: { type: "START"; plan: string }) => void;';
     const root = project({
-      "src/features/x/components/button.tsx": `import type { m } from "./m.machine.ts";\n${send}`,
-      "src/features/x/components/m.machine.ts": `import { setup } from "xstate";\n${send}`,
-      "src/features/x/api/webhook.ts": send,
+      "src/blocks/x/components/button.tsx": `import type { m } from "./m.machine.ts";\n${send}`,
+      "src/blocks/x/components/m.machine.ts": `import { setup } from "xstate";\n${send}`,
+      "src/blocks/x/api/webhook.ts": send,
     });
     const found = lint(root).filter((f) => f.rule === "derived-machine-types");
     expect(found.map((f) => `${f.file}:${f.line}`)).toEqual([
-      "src/features/x/components/button.tsx:2",
+      "src/blocks/x/components/button.tsx:2",
     ]);
   });
 
@@ -385,21 +384,21 @@ describe("lint", () => {
   test("requires the tests the test map lists", () => {
     const root = project({
       "src/app/thing.ts": "export const x = 1;",
-      "src/features/uploads/feature.json": "{}",
-      "src/features/uploads/TIMELINE.md": "",
-      "src/features/uploads/components/upload.machine.ts": "export const m = 1;",
-      "src/features/uploads/components/upload.machine.test.ts": "",
-      "src/features/billing/feature.json": "{}",
-      "src/features/billing/TIMELINE.md": "",
-      "src/features/billing/components/checkout.machine.ts": "export const m = 1;",
-      "src/features/billing/components/checkout.machine.test.ts": "",
-      "src/features/billing/e2e/checkout.paths.spec.ts": "",
-      "src/features/billing/e2e/upload.paths.spec.ts": "",
+      "src/blocks/uploads/feature.json": "{}",
+      "src/blocks/uploads/TIMELINE.md": "",
+      "src/blocks/uploads/components/upload.machine.ts": "export const m = 1;",
+      "src/blocks/uploads/components/upload.machine.test.ts": "",
+      "src/blocks/billing/feature.json": "{}",
+      "src/blocks/billing/TIMELINE.md": "",
+      "src/blocks/billing/components/checkout.machine.ts": "export const m = 1;",
+      "src/blocks/billing/components/checkout.machine.test.ts": "",
+      "src/blocks/billing/e2e/checkout.paths.spec.ts": "",
+      "src/blocks/billing/e2e/upload.paths.spec.ts": "",
     });
     const findings = lint(root).map((f) => `${f.file} ${f.message}`);
     expect(findings).toEqual([
       "src/app/thing.ts missing its test: src/app/thing.test.ts",
-      "src/features/uploads/components/upload.machine.ts missing its test: src/features/uploads/e2e/upload.paths.spec.ts",
+      "src/blocks/uploads/components/upload.machine.ts missing its test: src/blocks/uploads/e2e/upload.paths.spec.ts",
     ]);
   });
 
@@ -411,63 +410,63 @@ describe("lint", () => {
     expect(lint(root, { ...defaults, allow: { "no-throw": ["src/core/edge.ts"] } })).toEqual([]);
   });
 
-  test("fills {feature} with a core module's folder", () => {
+  test("fills {feature} with the feature's folder", () => {
     const root = project({
-      "src/features/core/kv/feature.json": "{}",
-      "src/features/core/kv/TIMELINE.md": "",
-      "src/features/core/kv/machines/sync.machine.ts": "export const m = 1;",
+      "src/blocks/kv/feature.json": "{}",
+      "src/blocks/kv/TIMELINE.md": "",
+      "src/blocks/kv/machines/sync.machine.ts": "export const m = 1;",
     });
     const config = {
       ...defaults,
       testMap: [
         {
-          files: "src/features/**/*.machine.ts",
-          requires: ["src/features/{feature}/machines/{name}.machine.test.ts"],
+          files: "src/blocks/**/*.machine.ts",
+          requires: ["src/blocks/{feature}/machines/{name}.machine.test.ts"],
         },
       ],
     };
     expect(lint(root, config).map((f) => f.message)).toEqual([
-      "missing its test: src/features/core/kv/machines/sync.machine.test.ts",
+      "missing its test: src/blocks/kv/machines/sync.machine.test.ts",
     ]);
   });
 
   test("requires a route spec, even for routes the test exemption covers", () => {
     const config = {
       ...defaults,
-      testExempt: [...defaults.testExempt, "src/features/**/routes/**"],
+      testExempt: [...defaults.testExempt, "src/blocks/**/routes/**"],
     };
     const root = project({
-      "src/features/auth/feature.json": "{}",
-      "src/features/auth/TIMELINE.md": "",
-      "src/features/auth/routes/dashboard.tsx": "export const a = 1;",
-      "src/features/auth/routes/api/auth/$.ts": "export const b = 1;",
-      "src/features/auth/e2e/api.auth.splat.route.spec.ts": "",
+      "src/blocks/auth/feature.json": "{}",
+      "src/blocks/auth/TIMELINE.md": "",
+      "src/blocks/auth/routes/dashboard.tsx": "export const a = 1;",
+      "src/blocks/auth/routes/api/auth/$.ts": "export const b = 1;",
+      "src/blocks/auth/e2e/api.auth.splat.route.spec.ts": "",
       "src/features/home/feature.json": "{}",
       "src/features/home/TIMELINE.md": "",
-      "src/features/core/kv/feature.json": "{}",
-      "src/features/core/kv/TIMELINE.md": "",
-      "src/features/core/kv/routes/api/ping.ts": "export const c = 1;",
+      "src/blocks/kv/feature.json": "{}",
+      "src/blocks/kv/TIMELINE.md": "",
+      "src/blocks/kv/routes/api/ping.ts": "export const c = 1;",
     });
     expect(
       lint(root, config)
         .filter((f) => f.rule === "test-map")
         .map((f) => f.message),
     ).toEqual([
-      "missing its test: src/features/auth/e2e/dashboard.route.spec.ts",
-      "missing its test: src/features/home/e2e/api.ping.route.spec.ts",
+      "missing its test: src/blocks/auth/e2e/dashboard.route.spec.ts",
+      "missing its test: src/blocks/kv/e2e/api.ping.route.spec.ts",
     ]);
   });
 
-  test("keeps services, layers and React out of core/lib, but allows Effect functions", () => {
+  test("keeps services, layers and React out of blocks/shared, but allows Effect functions", () => {
     const root = project({
-      "src/features/core/lib/call.ts": [
+      "src/blocks/shared/call.ts": [
         'import { Context, Effect, Layer } from "effect";',
         'import { useState } from "react";',
         'export const call = Effect.fn("call")(function* () {});',
         'export class S extends Context.Service<S, {}>()("S") {}',
         "export const l = Layer.empty;",
       ].join("\n"),
-      "src/features/core/lib/call.test.ts": "",
+      "src/blocks/shared/call.test.ts": "",
     });
     expect(
       lint(root).map((f) => `${f.rule}:${f.line} ${f.message.slice(0, f.message.indexOf(";"))}`),

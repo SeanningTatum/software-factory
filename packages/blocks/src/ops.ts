@@ -36,8 +36,7 @@ const deleteOwned = (
 
 /**
  * Keeps only `selected` features (plus what they require, and every required feature) in a project
- * that has every feature, as `create` does right after copying the template. Core modules and
- * features are pruned alike. Returns the optional features kept, in order.
+ * that has every feature, as `create` does right after copying the template. Blocks and features are pruned alike. Returns the optional features kept, in order.
  */
 export const prune = (root: string, selected: ReadonlyArray<string>): ReadonlyArray<string> => {
   const manifests = loadManifests(root);
@@ -63,7 +62,7 @@ const uncommitted = (root: string, paths: ReadonlyArray<string>) => {
 };
 
 /**
- * Removes one feature or core module: its folder plus its `files`, and the `auto` features that
+ * Removes one feature or block: its folder plus its `files`, and the `auto` features that
  * need it. Refuses required ones, ones a chosen feature requires, and, unless `force`, ones with uncommitted work (or outside a git repository).
  */
 export const removeBlock = (root: string, name: string, { force = false } = {}) => {
@@ -104,7 +103,7 @@ export const removeBlock = (root: string, name: string, { force = false } = {}) 
 
 /**
  * Copies a feature, any features it requires that are missing, and the `auto` features it
- * completes, from a full template, each to the folder it has there (`src/features/<name>` or `src/features/core/<name>`).
+ * completes, from a full template, each to the folder it has there (`src/blocks/<name>` or `src/features/<name>`).
  */
 export const addBlock = (
   root: string,

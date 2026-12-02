@@ -10,10 +10,10 @@
     "cssVariables": true
   },
   "aliases": {
-    "components": "#/features/core/ui/components",
-    "utils": "#/features/core/ui/lib/cn",
-    "ui": "#/features/core/ui/components",
-    "lib": "#/features/core/ui/lib",
-    "hooks": "#/features/core/ui/components"
+    "components": "#/blocks/ui/components",
+    "utils": "#/blocks/ui/lib/cn",
+    "ui": "#/blocks/ui/components",
+    "lib": "#/blocks/ui/lib",
+    "hooks": "#/blocks/ui/components"
   }
 }

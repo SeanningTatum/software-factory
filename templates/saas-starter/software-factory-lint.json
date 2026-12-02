@@ -1,25 +1,21 @@
 {
   "allow": {
-    "no-throw": [
-      "src/features/auth/api/guard.ts",
-      "src/app/run-effect.ts",
-      "src/routes/__root.tsx"
-    ],
+    "no-throw": ["src/blocks/auth/api/guard.ts", "src/app/run-effect.ts", "src/routes/__root.tsx"],
     "no-run-effect": [
       "src/app/run-effect.ts",
       "src/app/middleware.ts",
-      "src/features/*/workflows.ts",
-      "src/features/auth-email/auth-plugins.ts",
-      "src/features/core/*/workflows.ts"
+      "src/{blocks,features}/*/workflows.ts",
+      "src/blocks/auth-email/auth-plugins.ts",
+      "src/blocks/workflows/api/entrypoint.ts"
     ],
     "no-try-catch": [],
     "no-repeated-api-path": ["src/app/body.ts"],
     "one-component-per-file": [
-      "src/features/core/ui/components/**",
-      "src/features/core/email-templates/components/**",
+      "src/blocks/ui/components/**",
+      "src/blocks/email-templates/components/**",
       "src/routes/__root.tsx"
     ],
-    "no-process-env": ["src/features/*/e2e/**", "src/app/machines.test.ts"]
+    "no-process-env": ["src/{blocks,features}/*/e2e/**", "src/app/machines.test.ts"]
   },
   "testExempt": [
     "src/**/*.tsx",
@@ -31,14 +27,14 @@
     "src/**/nav.ts",
     "src/**/schema.ts",
     "src/**/viewer.ts",
-    "src/features/{*,core/*}/routes/**",
-    "src/features/{*,core/*}/lib/*-client.ts",
-    "src/features/{*,core/*}/api/guard.ts",
-    "src/features/{*,core/*}/api/loaders.ts",
-    "src/features/{*,core/*}/api/memory-*.ts",
-    "src/features/{*,core/*}/api/test-*.ts",
-    "src/features/{*,core/*}/workflows.ts",
-    "src/features/core/observability/lib/log-sink.ts",
+    "src/{blocks,features}/*/routes/**",
+    "src/{blocks,features}/*/lib/*-client.ts",
+    "src/{blocks,features}/*/api/guard.ts",
+    "src/{blocks,features}/*/api/loaders.ts",
+    "src/{blocks,features}/*/api/memory-*.ts",
+    "src/{blocks,features}/*/api/test-*.ts",
+    "src/{blocks,features}/*/workflows.ts",
+    "src/blocks/observability/lib/log-sink.ts",
     "src/app/shell.ts",
     "src/app/testing/**"
   ]

@@ -5,23 +5,29 @@ import { dirname, join } from "node:path";
 import { devVarsExample, enabledOrder, generateFiles } from "./generate.ts";
 import type { BlockManifest, Feature } from "./manifest.ts";
 
-const feature = (name: string, extra: Partial<BlockManifest> = {}, core = false): Feature => ({
+const feature = (name: string, extra: Partial<BlockManifest> = {}): Feature => ({
   name,
   title: name,
   description: name,
   requires: [],
-  dir: core ? `src/features/core/${name}` : `src/features/${name}`,
+  dir: `src/blocks/${name}`,
   ...extra,
 });
 
-/** `ui`, `analytics` and `db` are core modules; `home` and `auth` are features. */
+/** `home` is the project's own feature; the rest are blocks. */
 const manifests = new Map(
   [
-    feature("ui", { required: true }, true),
-    feature("home", { required: true, vars: { APP_URL: { description: "url", required: true } } }),
+    feature("ui", { required: true }),
+    {
+      ...feature("home", {
+        required: true,
+        vars: { APP_URL: { description: "url", required: true } },
+      }),
+      dir: "src/features/home",
+    },
     feature("auth", { requires: ["db"] }),
-    feature("db", { secrets: { DB_TOKEN: { description: "token", required: false } } }, true),
-    feature("analytics", { required: true }, true),
+    feature("db", { secrets: { DB_TOKEN: { description: "token", required: false } } }),
+    feature("analytics", { required: true }),
   ].map((m) => [m.name, m]),
 );
 
@@ -36,7 +42,7 @@ const project = (files: ReadonlyArray<string>) => {
 
 describe("generated names", () => {
   test("a feature named like a keyword still generates code that parses", () => {
-    const root = project(["src/features/export/layer.ts", "src/features/export/nav.ts"]);
+    const root = project(["src/blocks/export/layer.ts", "src/blocks/export/nav.ts"]);
     const files = generateFiles(root, new Map([["export", feature("export")]]));
     const transpiler = new Bun.Transpiler({ loader: "ts" });
     for (const text of files.values()) expect(() => transpiler.transformSync(text)).not.toThrow();
@@ -54,11 +60,11 @@ describe("generateFiles", () => {
   const root = project([
     "src/features/home/routes/index.tsx",
     "src/features/home/nav.ts",
-    "src/features/auth/routes/login.tsx",
-    "src/features/auth/layer.ts",
-    "src/features/core/db/layer.ts",
-    "src/features/core/analytics/routes/api/events.ts",
-    "src/features/core/ui/components/button.tsx",
+    "src/blocks/auth/routes/login.tsx",
+    "src/blocks/auth/layer.ts",
+    "src/blocks/db/layer.ts",
+    "src/blocks/analytics/routes/api/events.ts",
+    "src/blocks/ui/components/button.tsx",
   ]);
   const files = generateFiles(root, manifests);
 
@@ -69,9 +75,9 @@ describe("generateFiles", () => {
         "",
         "/** The route tree: the root route plus every enabled feature's routes folder. */",
         'export const routes = rootRoute("__root.tsx", [',
-        '  physical("../features/core/analytics/routes"),',
+        '  physical("../blocks/analytics/routes"),',
         '  physical("../features/home/routes"),',
-        '  physical("../features/auth/routes"),',
+        '  physical("../blocks/auth/routes"),',
         "]);",
       ].join("\n"),
     );
@@ -86,9 +92,9 @@ describe("generateFiles", () => {
   test("hands Better Auth the tables of a feature that adds auth plugins", () => {
     const billing = feature("billing", { requires: ["auth"] });
     const withBilling = new Map([...manifests, ["billing", billing]]);
-    const both = ["src/features/billing/auth-plugins.ts", "src/features/billing/schema.ts"];
+    const both = ["src/blocks/billing/auth-plugins.ts", "src/blocks/billing/schema.ts"];
     const text = generateFiles(project(both), withBilling).get("src/gen/auth-plugins.ts");
-    expect(text).toContain('import * as billingTables from "../features/billing/schema.ts";');
+    expect(text).toContain('import * as billingTables from "../blocks/billing/schema.ts";');
     expect(text).toContain("export const featureAuthTables = { ...billingTables };");
     // A feature with plugins and no tables, and a project with no such feature, give it nothing.
     const none = generateFiles(project(both.slice(0, 1)), withBilling).get(
@@ -97,9 +103,9 @@ describe("generateFiles", () => {
     expect(none).toContain("export const featureAuthTables = {};");
   });
 
-  test("gathers contributions from feature folders and core modules", () => {
+  test("gathers contributions from blocks and features", () => {
     expect(files.get("src/gen/layers.ts")).toContain(
-      'import { layer as db } from "../features/core/db/layer.ts";',
+      'import { layer as db } from "../blocks/db/layer.ts";',
     );
     expect(files.get("src/gen/layers.ts")).toContain(
       "export const FeaturesLayer = auth.pipe(Layer.provideMerge(db));",

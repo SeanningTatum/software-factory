@@ -8,7 +8,7 @@ import {
   TIMELINE_FILE,
 } from "@seanningtatum/software-factory-lint";
 import { contributions, GEN_DIR, ROUTES_DIR } from "./generate.ts";
-import { type BlockManifest, type Feature, type Features, isCoreModule } from "./manifest.ts";
+import { type BlockManifest, type Feature, type Features, isOwn } from "./manifest.ts";
 import type { FeatureScan } from "./scan.ts";
 
 /** Where a feature's TIMELINE.md is, from the project root. */
@@ -77,7 +77,7 @@ export const timelineSection = (
   manifest: Feature,
   scan: FeatureScan,
 ): string => {
-  const where = isCoreModule(manifest) ? "core module" : "feature";
+  const where = isOwn(manifest) ? "feature" : "block";
   const kind = manifest.required
     ? `${where}, required; it can't be removed`
     : manifest.auto

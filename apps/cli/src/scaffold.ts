@@ -35,7 +35,7 @@ export interface ScaffoldOptions {
   readonly github?: boolean;
   readonly targetDir: string;
   readonly name: string;
-  /** Optional features and core modules to keep; required ones are always kept. */
+  /** Optional blocks and features to keep; required ones are always kept. */
   readonly features: ReadonlyArray<string>;
   /** The date on each TIMELINE.md's History line; today by default. */
   readonly date?: string;
@@ -151,7 +151,7 @@ export const titleCase = (name: string) =>
 
 export const isEmptyDir = (dir: string) => !existsSync(dir) || readdirSync(dir).length === 0;
 
-/** Whether any feature or core module defines tables, so there is a migration to generate. */
+/** Whether any block or feature defines tables, so there is a migration to generate. */
 export const hasTables = (dir: string) =>
   [...loadManifests(dir).values()].some((m) => existsSync(join(dir, m.dir, "schema.ts")));
 

@@ -36,20 +36,20 @@ describe("routePath", () => {
 describe("scanFeature", () => {
   test("reads services, errors, events, routes and machines from the text", () => {
     const root = project({
-      "src/features/uploads/api/uploads.ts": [
+      "src/blocks/uploads/api/uploads.ts": [
         'export class UploadRejected extends Schema.TaggedError<UploadRejected>()("UploadRejected", {}) {}',
         "export class StorageError extends Schema.TaggedError<StorageError>()(",
         "export class Uploads extends Context.Service<",
         "class Hidden extends Context.Service<",
       ].join("\n"),
-      "src/features/uploads/api/uploads.test.ts": "export class Fake extends Context.Service<",
-      "src/features/uploads/events.ts": 'const A = Schema.TaggedStruct("file_uploaded", {});',
-      "src/features/uploads/routes/uploads.tsx": "",
-      "src/features/uploads/routes/api/uploads/$id.ts": "",
-      "src/features/uploads/components/upload.machine.ts": "",
-      "src/features/uploads/components/upload.machine.test.ts": "",
+      "src/blocks/uploads/api/uploads.test.ts": "export class Fake extends Context.Service<",
+      "src/blocks/uploads/events.ts": 'const A = Schema.TaggedStruct("file_uploaded", {});',
+      "src/blocks/uploads/routes/uploads.tsx": "",
+      "src/blocks/uploads/routes/api/uploads/$id.ts": "",
+      "src/blocks/uploads/components/upload.machine.ts": "",
+      "src/blocks/uploads/components/upload.machine.test.ts": "",
     });
-    expect(scanFeature(root, "src/features/uploads")).toEqual({
+    expect(scanFeature(root, "src/blocks/uploads")).toEqual({
       routes: ["/api/uploads/$id", "/uploads"],
       services: ["Uploads"],
       errors: ["StorageError", "UploadRejected"],
@@ -59,8 +59,8 @@ describe("scanFeature", () => {
   });
 
   test("a bare feature has nothing", () => {
-    const root = project({ "src/features/core/ui/feature.json": "{}" });
-    expect(scanFeature(root, "src/features/core/ui")).toEqual({
+    const root = project({ "src/blocks/ui/feature.json": "{}" });
+    expect(scanFeature(root, "src/blocks/ui")).toEqual({
       routes: [],
       services: [],
       errors: [],
