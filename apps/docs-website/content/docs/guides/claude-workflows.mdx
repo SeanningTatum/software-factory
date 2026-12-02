@@ -1,9 +1,57 @@
 ---
 title: Claude workflows
-description: "The Claude Code harness each project gets."
+description: "The Claude Code harness each project gets: the rules, two commands, a reviewer and how to keep them up to date."
 ---
 
-`create` copies a harness into the project's `.claude/`. `create-software-factory harness check`
-shows your local edits to it; `harness sync` updates it from the CLI's copy.
+`create` copies a harness for [Claude Code](https://claude.com/claude-code) into the project's
+`.claude/` folder, unless you pass `--no-claude`. The app, its tests and its checks work the same
+without it.
 
-To come: each workflow and when to run it.
+## What you get
+
+| File                                    | What it does                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `CLAUDE.md`                             | The house rules. Claude Code reads it at the start of every session.                             |
+| `.claude/commands/check.md`             | `/check` runs `bun run check` and fixes each failure at its cause until every gate passes.       |
+| `.claude/commands/foundation.md`        | `/foundation` interviews you about the product and writes `docs/product/FOUNDATION.md`.          |
+| `.claude/workflows/product-foundation.js` | The script `/foundation` runs to draft the document and find its gaps.                          |
+| `.claude/agents/machine-reviewer.md`    | An agent that reviews a change to a state machine: its states, tests and diagram.                |
+| `.claude/settings.json`                 | Refuses `git push --force` and `git reset --hard`, and turns on Cloudflare's own plugin.         |
+
+`CLAUDE.md` comes with the template, so a project has it even with `--no-claude`.
+
+## Start with `/foundation`
+
+Run it before you build. It asks one topic at a time: the product, the one user you build for, the
+last time they had the problem, the feel, the goals with a number and a date, what you will not
+build, and what you have not proven yet.
+
+It then drafts the document, shows you the gaps it found and asks about each. Nothing is written
+until you say yes. What you leave unsettled goes in the document's Open section, and later product
+and design work asks you about it instead of guessing.
+
+Changed your mind? Run `/foundation` again. It reads the file and asks what changed.
+
+## Run `/check` before you push
+
+`/check` runs the same gates as CI. When one fails it fixes the code, not the rule. [Checks](/docs/guides/checks)
+lists the gates.
+
+## Keep the harness up to date
+
+The CLI records a hash for each file in `harness.lock.json`.
+
+```bash
+create-software-factory harness check   # show the files you edited or deleted
+create-software-factory harness sync    # update .claude/ from the CLI you run
+```
+
+`sync` keeps any file you edited. It does not touch `CLAUDE.md`, which is yours once the project
+exists.
+
+## Why workflows
+
+A workflow is two files with one job: a script that does the agent work and a command that owns
+every stop for you. The script never decides for you; the command asks, shows what came back and
+writes only after a yes. [Workflows, not skills](/docs/philosophy/workflows-not-skills) has the
+reasoning.

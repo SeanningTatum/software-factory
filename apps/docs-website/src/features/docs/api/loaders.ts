@@ -21,6 +21,9 @@ export const loadDocsPage = createServerFn({ method: "GET" })
         if (!page) return null;
         return {
           path: page.path,
+          url: page.url,
+          title: page.data.title,
+          description: page.data.description,
           pageTree: await source.serializePageTree(source.getPageTree()),
         };
       }),

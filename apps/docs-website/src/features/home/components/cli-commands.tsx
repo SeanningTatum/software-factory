@@ -3,7 +3,6 @@ const COMMANDS: ReadonlyArray<readonly [command: string, what: string]> = [
   ["remove uploads", "Removes a block and everything it owns."],
   ["setup", "Creates the Cloudflare resources, migrates, sets secrets and deploys."],
   ["github", "Puts the project on GitHub with branch rules and deploy settings."],
-  ["harness sync", "Updates the Claude Code files from the CLI's copy."],
 ];
 
 export function CliCommands() {

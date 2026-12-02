@@ -13,7 +13,7 @@ The documentation pages: MDX from content/docs, rendered with Fumadocs, with a s
 - Secrets: none
 - Also owns: `content`
 - Feeds: `src/gen/nav.ts`, `src/gen/routes.ts`
-- Routes: `/api/search`, `/docs/$`
+- Routes: `/api/search`, `/docs/$`, `/sitemap`
 - Services: none
 - Errors: none
 - Events: none
@@ -31,6 +31,7 @@ The documentation pages: MDX from content/docs, rendered with Fumadocs, with a s
 
 <!-- Newest first, one line each: - YYYY-MM-DD — <what changed>. (<commit sha or PR URL>) -->
 
+- 2026-11-30 — Each docs page has its own title, description and canonical link, and `/sitemap` lists the home page and every docs page.
 - 2026-11-30 — Imports of shipped blocks now point at `src/blocks/`; this feature stays in `src/features/`.
 - 2026-11-28 — Scaffolded the sidebar: Introduction, Blocks, Features and Guides, with a stub page for each. Blocks has a page for every block in the template; Features holds only User onboarding, marked coming soon.
 - 2026-11-28 — The docs nav shows the Software Factory wordmark in place of "Docs".

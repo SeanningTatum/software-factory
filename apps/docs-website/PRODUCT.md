@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Source of truth: `docs/product/FOUNDATION.md` at the repo root (agreed 2026-11-27). This file is its
+Source of truth: `docs/product/FOUNDATION.md` at the repo root (agreed 2026-12-02). This file is its
 short form for design work; when they differ, the foundation wins.
 
 ## Platform
@@ -11,9 +11,11 @@ web
 
 ## Users
 
-A solo developer, alone at a laptop with a new idea, building their own SaaS ideas and client work.
-They want a factory to start from: set up once, reuse for every idea. Today they start blank, from
-create-t3-app or a template, and invoke skills and plugins by hand.
+A developer, at a laptop with a new idea, building their own SaaS ideas and client work, both
+equally. Not only solo ones, and they need not use Claude Code: the harness is optional and the
+starter alone solves the problem. They want a factory to start from for each idea; done is the
+first feature shipped. Today they start blank, from another starter or a template, and invoke
+skills and plugins by hand. Not for vibe coders or business people who want a no-code builder.
 
 ## Product Purpose
 
@@ -40,7 +42,9 @@ wrangler, GitHub. The docs site is at createsoftwarefactory.dev.
   workflows, uploads.
 - Every feature combination is proven by a feature matrix that runs every gate.
 - Not affiliated with Cloudflare.
-- Open: whether vibe coders and business people are users.
+- Only Cloudflare runs any part of the app; outside services such as Stripe are allowed.
+- Open: how the workflows run in tools other than Claude Code, and whether the starter or the
+  workflows is the core of the product.
 
 ## Brand Commitments
 
