@@ -122,6 +122,17 @@ describe("removeBlock without force", () => {
     removeBlock(root, "kv");
     expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
   });
+
+  test("refuses a gitignored file in the feature and names it", () => {
+    const root = project();
+    writeFileSync(join(root, ".gitignore"), "*.local\n");
+    git(root, "init", "-q");
+    git(root, "add", "-A");
+    git(root, "commit", "-qm", "init");
+    writeFileSync(join(root, "src/blocks/kv/notes.local"), "mine\n");
+    expect(() => removeBlock(root, "kv")).toThrow(/!! src\/blocks\/kv\/notes\.local/);
+    expect(existsSync(join(root, "src/blocks/kv/notes.local"))).toBe(true);
+  });
 });
 
 describe("addBlock", () => {

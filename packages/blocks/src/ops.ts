@@ -56,14 +56,15 @@ export class BlockError extends Error {}
 
 /** Uncommitted changes under `paths`, or undefined when git can't tell (not a repository). */
 const uncommitted = (root: string, paths: ReadonlyArray<string>) => {
-  const args = ["status", "--porcelain", "--", ...paths];
+  // --ignored: an ignored file is as good as lost once the folder is deleted (shown as `!!`).
+  const args = ["status", "--porcelain", "--ignored", "--", ...paths];
   const status = spawnSync("git", args, { cwd: root, encoding: "utf8" }); // NOSONAR: the user's own git, from their PATH like any CLI.
   return status.status === 0 ? status.stdout.trim() : undefined;
 };
 
 /**
  * Removes one feature or block: its folder plus its `files`, and the `auto` features that
- * need it. Refuses required ones, ones a chosen feature requires, and, unless `force`, ones with uncommitted work (or outside a git repository).
+ * need it. Refuses required ones, ones a chosen feature requires, and, unless `force`, ones with uncommitted or ignored work (or outside a git repository).
  */
 export const removeBlock = (root: string, name: string, { force = false } = {}) => {
   const manifests = loadManifests(root);
@@ -91,7 +92,7 @@ export const removeBlock = (root: string, name: string, { force = false } = {}) 
       );
     if (changes)
       throw new BlockError(
-        `${name} has uncommitted changes, which removing it would delete:\n${changes}\nCommit or stash them, or pass --force.`,
+        `${name} has uncommitted changes, which removing it would delete (!! marks an ignored file):\n${changes}\nCommit or stash them, or pass --force.`,
       );
   }
   const kept = [...manifests.values()].filter((m) => !removed.includes(m));
