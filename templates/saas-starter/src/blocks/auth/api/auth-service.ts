@@ -11,7 +11,7 @@ import type { AnalyticsEvent } from "#/blocks/analytics/lib/catalog.ts";
 import { Database } from "#/blocks/db/api/database.ts";
 import { outsideCall } from "#/blocks/shared/call.ts";
 import { featureAuthPlugins, featureAuthTables } from "#/gen/auth-plugins.ts";
-import { CODE_PATHS, SIGN_IN, SIGN_OUT, SIGN_UP } from "../constants.ts";
+import { CODE_PREFIXES, CODE_SIGN_IN, SIGN_IN, SIGN_OUT, SIGN_UP } from "../constants.ts";
 import { AuthServiceError } from "../errors.ts";
 import { authEvents } from "../lib/auth-events.ts";
 import { account, auditLog, user } from "../schema.ts";
@@ -22,11 +22,12 @@ import { AuthRateLimiter, accountKey, codeKey, LIMITED_PATHS, limitKey } from ".
 const IDENTIFIES = new Set(["sign_up_completed", "sign_in_succeeded"]);
 const WEBHOOK = "/api/auth/stripe/webhook";
 const SERVER_ERROR = 500;
-const CODE = new Set(CODE_PATHS);
-const LIMITED = new Set([...LIMITED_PATHS, ...CODE_PATHS]);
+const LIMITED = new Set(LIMITED_PATHS);
+const isCode = (path: string) =>
+  path === CODE_SIGN_IN || CODE_PREFIXES.some((prefix) => path.startsWith(prefix));
 const perAccount = (path: string) => {
   if (path === SIGN_IN) return accountKey;
-  return CODE.has(path) ? codeKey : undefined;
+  return isCode(path) ? codeKey : undefined;
 };
 const RESETS_ANON_ID = new Set([...IDENTIFIES, "signed_out"]);
 
@@ -200,10 +201,11 @@ export class Auth extends Context.Service<
 
         const emailOf = (incoming: Request) =>
           Effect.promise(() =>
-            (incoming.clone().json() as Promise<{ email?: unknown } | null>)
-              .then((body) =>
-                typeof body?.email === "string" ? body.email.toLowerCase() : undefined,
-              )
+            (incoming.clone().json() as Promise<{ email?: unknown; newEmail?: unknown } | null>)
+              .then((body) => {
+                const email = body?.email ?? body?.newEmail;
+                return typeof email === "string" ? email.toLowerCase() : undefined;
+              })
               .catch(() => undefined),
           );
 
@@ -290,7 +292,7 @@ export class Auth extends Context.Service<
         const handle = Effect.fn("Auth.handle")(function* (incoming: Request) {
           const path = new URL(incoming.url).pathname;
           const admission =
-            incoming.method === "POST" && LIMITED.has(path)
+            incoming.method === "POST" && (LIMITED.has(path) || isCode(path))
               ? yield* admit(incoming, path)
               : undefined;
           if (admission instanceof Response) return admission;

@@ -53,6 +53,26 @@ describe("auth with email", () => {
     expect(limited.response.status).toBe(429);
   });
 
+  it("limits every POST route the email-otp plugin serves, by address and by mailbox", async () => {
+    const [otp] = authEmailPlugins(async () => undefined);
+    const paths = Object.values(otp?.endpoints ?? {}).flatMap((endpoint) => {
+      const { path, options } = endpoint as { path?: string; options: { method: unknown } };
+      return path && options.method === "POST" ? [`/api/auth${path}`] : [];
+    });
+    expect(paths.length).toBeGreaterThan(5);
+    for (const path of paths) {
+      const body = { email: "ada@example.com", newEmail: "ada@example.com" };
+      const byAddress = await Effect.runPromise(handled(db, post(path, body), false, plugins));
+      expect(byAddress.response.status, path).toBe(429);
+      const keys: Array<string> = [];
+      const byMailbox = await Effect.runPromise(
+        handled(db, post(path, body), (key) => !key.startsWith("code:"), plugins, env, keys),
+      );
+      expect(byMailbox.response.status, path).toBe(429);
+      expect(keys.at(-1), path).toBe("code:ada@example.com");
+    }
+  });
+
   it("holds a new account at the door until its address is verified by code", async () => {
     const email = "ada@example.com";
     const signedUp = await signUp(email);
