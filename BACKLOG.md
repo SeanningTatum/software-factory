@@ -59,7 +59,7 @@ Rules for a good item:
 - [ ] The choice is written in the billing `TIMELINE.md`.
 - [ ] `/api/health` and the README's first-run steps match it.
 
-**Where:** `templates/saas-starter/src/features/billing/feature.json`, `src/features/home/routes/api/health.ts`.
+**Where:** `templates/saas-starter/src/blocks/billing/feature.json`, `src/features/home/routes/api/health.ts`.
 
 ## Next
 
@@ -77,7 +77,7 @@ Rules for a good item:
 - [ ] A cancelled subscription moves the user back to Free.
 - [ ] The skipped Playwright spec "upgrading leaves for Stripe Checkout" runs and passes.
 
-**Where:** `templates/saas-starter/src/features/billing/`.
+**Where:** `templates/saas-starter/src/blocks/billing/`.
 
 ### B-08 · New projects get a real Claude harness
 
@@ -140,7 +140,7 @@ Rules for a good item:
 - [ ] A test shows the owner, with the right password, signing in while a stranger sends bad ones for the same email.
 - [ ] A test shows that guesses at one account from many addresses are still stopped.
 
-**Where:** `templates/saas-starter/src/features/auth/api/auth-service.ts` (`refuseIfLimited`), `src/features/auth/feature.json`.
+**Where:** `templates/saas-starter/src/blocks/auth/api/auth-service.ts` (`refuseIfLimited`), `src/blocks/auth/feature.json`.
 
 ### B-22 · A repeated Stripe event leaves one audit row
 
@@ -155,7 +155,7 @@ Rules for a good item:
 - [ ] Each Stripe event id is recorded once, and a repeat skips `onEvent`.
 - [ ] A real-SQL test sends one event twice and finds one `audit_log` row.
 
-**Where:** `templates/saas-starter/src/features/billing/auth-plugins.ts`, `src/features/billing/schema.ts`.
+**Where:** `templates/saas-starter/src/blocks/billing/auth-plugins.ts`, `src/blocks/billing/schema.ts`.
 
 ### B-24 · A live project moves to its own domain in one run
 

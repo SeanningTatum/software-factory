@@ -38,11 +38,11 @@ describe("scaffold", () => {
       features: ["billing"],
     });
     expect(result.features).toEqual(["db", "auth", "billing"]);
-    expect(existsSync(join(dir, "src/features/core/kv"))).toBe(false);
-    expect(existsSync(join(dir, "src/features/core/db"))).toBe(true);
-    expect(existsSync(join(dir, "src/features/uploads"))).toBe(false);
-    expect(existsSync(join(dir, "src/features/core/ui"))).toBe(true);
-    expect(existsSync(join(dir, "src/features/core/lib/call.ts"))).toBe(true);
+    expect(existsSync(join(dir, "src/blocks/kv"))).toBe(false);
+    expect(existsSync(join(dir, "src/blocks/db"))).toBe(true);
+    expect(existsSync(join(dir, "src/blocks/uploads"))).toBe(false);
+    expect(existsSync(join(dir, "src/blocks/ui"))).toBe(true);
+    expect(existsSync(join(dir, "src/blocks/shared/call.ts"))).toBe(true);
     expect(hasTables(dir)).toBe(true);
     expect(existsSync(join(dir, ".gitignore"))).toBe(true);
     expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).name).toBe("acme-app");
@@ -232,9 +232,9 @@ describe("scaffold", () => {
       .map((f) => readFileSync(join(dir, `src/gen/${f}.ts`), "utf8"))
       .join("\n");
     for (const name of ["db", "auth", "billing", "kv", "workflows", "uploads"]) {
-      expect(gen).not.toContain(`features/${name}/`);
-      expect(gen).not.toContain(`features/core/${name}/`);
+      expect(gen).not.toContain(`blocks/${name}/`);
     }
+    expect(gen).not.toContain("features/onboarding/");
     expect(hasTables(dir)).toBe(false);
     const index = readFileSync(join(dir, "FEATURES.md"), "utf8");
     expect(index.match(/^- \*\*/gm)?.length).toBe(5);
@@ -271,7 +271,7 @@ describe("scaffold", () => {
       features: ["kv"],
       date: "2030-01-02",
     });
-    const kv = readFileSync(join(dir, "src/features/core/kv/TIMELINE.md"), "utf8");
+    const kv = readFileSync(join(dir, "src/blocks/kv/TIMELINE.md"), "utf8");
     const history = kv.slice(kv.indexOf("## History"));
     expect(history.match(/^- \d{4}/gm)).toEqual(["- 2030"]);
     expect(history).toMatch(
@@ -282,7 +282,7 @@ describe("scaffold", () => {
     expect(kv).toContain("<!-- generated:end -->");
   });
 
-  test("finds core modules and features by name", () => {
+  test("finds blocks and features by name", () => {
     const dir = target();
     scaffold({
       templateDir: TEMPLATE,
@@ -292,10 +292,11 @@ describe("scaffold", () => {
       features: ["db", "kv", "auth"],
     });
     const dirs = Object.fromEntries([...loadManifests(dir)].map(([name, m]) => [name, m.dir]));
-    expect(dirs.kv).toBe("src/features/core/kv");
-    expect(dirs.ui).toBe("src/features/core/ui");
-    expect(dirs.auth).toBe("src/features/auth");
-    expect(dirs.consent).toBe("src/features/consent");
+    expect(dirs.kv).toBe("src/blocks/kv");
+    expect(dirs.ui).toBe("src/blocks/ui");
+    expect(dirs.auth).toBe("src/blocks/auth");
+    expect(dirs.consent).toBe("src/blocks/consent");
+    expect(dirs.home).toBe("src/features/home");
   });
 
   test("add kv then remove kv in a committed project leaves git status clean", () => {
@@ -319,7 +320,7 @@ describe("scaffold", () => {
     process.chdir(dir);
     try {
       add("kv");
-      expect(existsSync(join(dir, "src/features/core/kv/api/key-value.ts"))).toBe(true);
+      expect(existsSync(join(dir, "src/blocks/kv/api/key-value.ts"))).toBe(true);
       expect(git("status", "--porcelain").stdout).not.toBe("");
       // kv's files are new and uncommitted, so only --force removes them.
       expect(() => remove(["kv"])).toThrow(/uncommitted changes/);
@@ -375,14 +376,15 @@ describe("scaffold", () => {
     process.chdir(dir);
     try {
       expect(() => add("kv", "nope")).toThrow(/Unknown feature\(s\): nope/);
-      expect(existsSync(join(dir, "src/features/core/kv"))).toBe(false);
+      expect(existsSync(join(dir, "src/blocks/kv"))).toBe(false);
       add("kv,auth", "workflows");
     } finally {
       process.chdir(cwd);
     }
-    for (const folder of ["core/kv", "auth", "workflows"]) {
-      expect(existsSync(join(dir, "src/features", folder, "feature.json"))).toBe(true);
+    for (const folder of ["kv", "auth", "workflows"]) {
+      expect(existsSync(join(dir, "src/blocks", folder, "feature.json"))).toBe(true);
     }
+    expect(existsSync(join(dir, "src/features/onboarding"))).toBe(false);
     const after = [...namespaceIds(dir)];
     expect(after.length).toBeGreaterThan(before.size);
     expect(after.filter((id) => before.has(id)).length).toBe(before.size);

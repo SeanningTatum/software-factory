@@ -196,15 +196,16 @@ create-software-factory my-saas --features db,auth,uploads --yes
 Every project gets the home page and health check, the UI components, the cookie consent banner,
 analytics, and logging with error reports. You choose the rest:
 
-| Feature     | What you get                                                               | Needs  |
-| ----------- | -------------------------------------------------------------------------- | ------ |
-| `db`        | A Cloudflare D1 database through Drizzle, with tests that run real SQL.    |        |
-| `auth`      | Email and password sign-in with Better Auth, sessions, and rate limits.    | `db`   |
-| `billing`   | Stripe subscriptions: checkout, the customer portal and webhooks.          | `auth` |
-| `uploads`   | Per-user file uploads to R2, checked for size and type, with a rate limit. | `auth` |
-| `email`     | Transactional email through Cloudflare Email Service, with no API key.     |        |
-| `kv`        | A Workers KV store behind a typed service, with a read-through cache.      |        |
-| `workflows` | A durable onboarding flow on Cloudflare Workflows.                         |        |
+| Feature      | What you get                                                               | Needs       |
+| ------------ | -------------------------------------------------------------------------- | ----------- |
+| `db`         | A Cloudflare D1 database through Drizzle, with tests that run real SQL.    |             |
+| `auth`       | Email and password sign-in with Better Auth, sessions, and rate limits.    | `db`        |
+| `billing`    | Stripe subscriptions: checkout, the customer portal and webhooks.          | `auth`      |
+| `uploads`    | Per-user file uploads to R2, checked for size and type, with a rate limit. | `auth`      |
+| `email`      | Transactional email through Cloudflare Email Service, with no API key.     |             |
+| `kv`         | A Workers KV store behind a typed service, with a read-through cache.      |             |
+| `workflows`  | The pieces a durable Cloudflare Workflow is built from.                    |             |
+| `onboarding` | An example feature: a durable onboarding workflow you make your own.       | `workflows` |
 
 Ask for `billing` and you get `auth` and `db` with it. Choose `auth` and `email` together and auth
 also verifies each new address with a mailed code, resets passwords by code and offers sign-in by

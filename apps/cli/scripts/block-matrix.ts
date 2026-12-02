@@ -38,17 +38,27 @@ const combos: Record<string, ReadonlyArray<string>> = {
   billing: ["billing"],
   kv: ["kv"],
   workflows: ["workflows"],
+  onboarding: ["onboarding"],
   uploads: ["uploads"],
   email: ["email"],
   "auth-email": ["auth", "email"],
-  all: ["db", "auth", "billing", "kv", "workflows", "uploads", "email"],
+  all: ["db", "auth", "billing", "kv", "workflows", "onboarding", "uploads", "email"],
 };
 
 /**
  * Optional features, dependents before what they require, so each can be removed in turn.
  * `auth-email` and `email-templates` are auto: they leave with `email` and come back with it.
  */
-const REMOVAL_ORDER = ["uploads", "billing", "workflows", "kv", "email", "auth", "db"];
+const REMOVAL_ORDER = [
+  "uploads",
+  "billing",
+  "onboarding",
+  "workflows",
+  "kv",
+  "email",
+  "auth",
+  "db",
+];
 
 /** Fast, install-free: after every add or remove, `software-factory-blocks check` must find nothing. */
 const walkFeatures = (name: string, kind: "remove" | "add", failures: Array<string>) => {

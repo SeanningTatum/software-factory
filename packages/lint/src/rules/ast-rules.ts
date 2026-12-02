@@ -269,7 +269,7 @@ export const errorPlacement: Rule = {
     const place = placeOf(config.featureLayout, file);
     const home =
       place && place.kind !== "loose" && place.kind !== "lib"
-        ? `${config.featureLayout.dir}/${place.folder}/errors.ts`
+        ? `${place.root}/${place.folder}/errors.ts`
         : "src/app/errors.ts";
     if (file === home) return [];
     return collect(source, (n) =>
@@ -288,7 +288,7 @@ export const serverFnPlacement: Rule = {
     if (!place || place.inner.startsWith("api/")) return [];
     return collect(source, (n) =>
       calledName(n) === "createServerFn"
-        ? `move this server function to ${config.featureLayout.dir}/${place.folder}/api/ and import it here`
+        ? `move this server function to ${place.root}/${place.folder}/api/ and import it here`
         : undefined,
     );
   },

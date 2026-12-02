@@ -4,10 +4,10 @@ import { createRootRoute, HeadContent, Outlet, Scripts, useRouter } from "@tanst
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import type { ReactNode } from "react";
 import { getShell } from "#/app/shell.ts";
-import { ConsentProvider } from "#/features/consent/components/consent-banner.tsx";
-import { CookieSettingsButton } from "#/features/consent/components/cookie-settings.tsx";
-import { AnalyticsTracker } from "#/features/consent/components/tracker.tsx";
-import { SiteFooter } from "#/features/core/ui/components/site-footer.tsx";
+import { ConsentProvider } from "#/blocks/consent/components/consent-banner.tsx";
+import { CookieSettingsButton } from "#/blocks/consent/components/cookie-settings.tsx";
+import { AnalyticsTracker } from "#/blocks/consent/components/tracker.tsx";
+import { SiteFooter } from "#/blocks/ui/components/site-footer.tsx";
 import appCss from "../styles.css?url";
 
 export const APP_NAME = "Software Factory";

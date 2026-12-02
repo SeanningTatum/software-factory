@@ -27,7 +27,7 @@ export const freshHistory = (text: string, line: string): string => {
 
 /**
  * Gives each feature's TIMELINE.md a History of one line. Features are given by name, found in
- * src/features or src/features/core, or as loaded manifests.
+ * src/blocks or src/features, or as loaded manifests.
  */
 export const resetHistory = (
   root: string,

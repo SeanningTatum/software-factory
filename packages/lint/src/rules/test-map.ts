@@ -33,6 +33,7 @@ export const testMap: Rule = {
           .replaceAll("{file}", fileStem(file))
           .replaceAll("{name}", nameStem(file))
           .replaceAll("{route}", () => routeStem(file))
+          .replaceAll("{root}", placeOf(config.featureLayout, file)?.root ?? "")
           .replaceAll("{feature}", placeOf(config.featureLayout, file)?.folder ?? ""),
       )
       .filter((pattern) => {

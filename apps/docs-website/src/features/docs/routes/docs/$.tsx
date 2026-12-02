@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import { Wordmark } from "#/features/core/ui/components/wordmark.tsx";
+import { Wordmark } from "#/blocks/ui/components/wordmark.tsx";
 import { loadDocsPage } from "#/features/docs/api/loaders.ts";
 import { DocsContent } from "#/features/docs/components/docs-content.tsx";
 import { docs } from "#/features/docs/lib/source.ts";

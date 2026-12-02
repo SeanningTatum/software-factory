@@ -15,7 +15,7 @@ const manifest = (name: string, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-/** Required core module `ui`, optional core module `db`, and feature `auth` which requires `db`. */
+/** Required block `ui`, optional block `db`, and block `auth` which requires `db`. */
 const project = () => {
   const root = mkdtempSync(join(tmpdir(), "software-factory-timeline-"));
   const files: Record<string, string> = {
@@ -26,8 +26,8 @@ const project = () => {
       managed: { bindings: [], vars: [] },
     }),
     "wrangler.jsonc": '{ "name": "app" }\n',
-    "src/features/core/ui/feature.json": manifest("ui", { required: true }),
-    "src/features/core/db/feature.json": manifest("db", {
+    "src/blocks/ui/feature.json": manifest("ui", { required: true }),
+    "src/blocks/db/feature.json": manifest("db", {
       files: ["drizzle"],
       bindings: [{ type: "d1", binding: "DB", database: "{project}-db{suffix}" }],
       secrets: {
@@ -35,11 +35,11 @@ const project = () => {
         A_KEY: { description: "a", required: false },
       },
     }),
-    "src/features/core/db/layer.ts": "export const layer = 1;\n",
-    "src/features/core/db/api/database.ts": "export class Database extends Context.Service<\n",
-    "src/features/auth/feature.json": manifest("auth", { requires: ["db"] }),
-    "src/features/auth/routes/login.tsx": "",
-    "src/features/auth/components/credentials.machine.ts": "",
+    "src/blocks/db/layer.ts": "export const layer = 1;\n",
+    "src/blocks/db/api/database.ts": "export class Database extends Context.Service<\n",
+    "src/blocks/auth/feature.json": manifest("auth", { requires: ["db"] }),
+    "src/blocks/auth/routes/login.tsx": "",
+    "src/blocks/auth/components/credentials.machine.ts": "",
   };
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -54,25 +54,25 @@ describe("TIMELINE.md", () => {
   test("sync writes one per feature with the skeleton, and a second sync changes nothing", () => {
     const root = project();
     sync(root);
-    const db = read(root, "src/features/core/db/TIMELINE.md");
+    const db = read(root, "src/blocks/db/TIMELINE.md");
     expect(db).toContain(
-      "# DB (`db`)\n\ndb.\n\n- Kind: core module, optional; `software-factory-blocks remove db` takes it out",
+      "# DB (`db`)\n\ndb.\n\n- Kind: block, optional; `software-factory-blocks remove db` takes it out",
     );
-    expect(db).toContain("- Used by: [auth](../../auth/TIMELINE.md)\n");
+    expect(db).toContain("- Used by: [auth](../auth/TIMELINE.md)\n");
     expect(db).toContain("- Bindings: `DB` (d1)\n");
     expect(db).toContain("- Secrets: `A_KEY`, `DB_TOKEN` (required)\n");
     expect(db).toContain("- Also owns: `drizzle`\n- Feeds: `src/gen/layers.ts`\n");
     expect(db).toContain("- Services: `Database`\n");
     expect(db).toEndWith(`<!-- generated:end -->\n\n${TIMELINE_SKELETON}`);
-    const auth = read(root, "src/features/auth/TIMELINE.md");
+    const auth = read(root, "src/blocks/auth/TIMELINE.md");
     expect(auth).toContain(
-      "- Kind: feature, optional; `software-factory-blocks remove auth` takes it out",
+      "- Kind: block, optional; `software-factory-blocks remove auth` takes it out",
     );
-    expect(auth).toContain("- Depends on: [db](../core/db/TIMELINE.md)\n");
+    expect(auth).toContain("- Depends on: [db](../db/TIMELINE.md)\n");
     expect(auth).toContain("- Routes: `/login`\n");
     expect(auth).toContain("- Machines: `components/credentials.machine.ts`. Diagrams under");
-    expect(read(root, "src/features/core/ui/TIMELINE.md")).toContain(
-      "- Kind: core module, required; it can't be removed",
+    expect(read(root, "src/blocks/ui/TIMELINE.md")).toContain(
+      "- Kind: block, required; it can't be removed",
     );
     expect(sync(root)).toEqual([]);
     expect(check(root)).toEqual([]);
@@ -81,7 +81,7 @@ describe("TIMELINE.md", () => {
   test("keeps the hand-written part and check catches a hand edit to the generated block", () => {
     const root = project();
     sync(root);
-    const path = "src/features/core/db/TIMELINE.md";
+    const path = "src/blocks/db/TIMELINE.md";
     const handWritten = read(root, path).replace(
       "## History\n",
       "## History\n\n- 2026-11-24 — Born.\n",
@@ -102,12 +102,12 @@ describe("TIMELINE.md", () => {
     const root = project();
     sync(root);
     expect(read(root, "FEATURES.md")).toContain(
-      "- **auth** (optional): auth. Requires: db. [TIMELINE.md](src/features/auth/TIMELINE.md)",
+      "- **auth** (optional): auth. Requires: db. [TIMELINE.md](src/blocks/auth/TIMELINE.md)",
     );
     removeBlock(root, "auth", { force: true });
-    expect(read(root, "src/features/core/db/TIMELINE.md")).toContain("- Used by: none\n");
+    expect(read(root, "src/blocks/db/TIMELINE.md")).toContain("- Used by: none\n");
     expect(read(root, "FEATURES.md")).not.toContain("auth");
-    expect(existsSync(join(root, "src/features/auth"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/auth"))).toBe(false);
     expect(check(root)).toEqual([]);
   });
 });
@@ -121,20 +121,24 @@ describe("timelineText", () => {
 });
 
 describe("FEATURES.md", () => {
-  test("groups core modules and features, required first, and check fails when it is missing", () => {
+  test("groups blocks and the project's own features, required first, and check fails when it is missing", () => {
     const root = project();
+    mkdirSync(join(root, "src/features/notes"), { recursive: true });
+    writeFileSync(join(root, "src/features/notes/feature.json"), manifest("notes"));
     sync(root);
     const lines = read(root, "FEATURES.md")
       .split("\n")
       .filter((l) => l.startsWith("- ") || l.startsWith("## "));
     expect(lines.map((l) => (l.startsWith("- ") ? l.slice(0, l.indexOf(":")) : l))).toEqual([
-      "## Core modules",
+      "## Blocks",
       "- **ui** (required)",
       "- **db** (optional)",
-      "## Features",
       "- **auth** (optional)",
+      "## Features",
+      "- **notes** (optional)",
     ]);
-    expect(read(root, "FEATURES.md")).toContain("[TIMELINE.md](src/features/core/db/TIMELINE.md)");
+    expect(read(root, "src/features/notes/TIMELINE.md")).toContain("# NOTES (`notes`)");
+    expect(read(root, "FEATURES.md")).toContain("[TIMELINE.md](src/blocks/db/TIMELINE.md)");
     writeFileSync(join(root, "FEATURES.md"), "");
     expect(check(root).map((p) => p.file)).toEqual(["FEATURES.md"]);
   });
