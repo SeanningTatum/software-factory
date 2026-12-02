@@ -1,7 +1,7 @@
 name: blocks
 # The feature matrix, on pull requests into staging that touch what it proves.
 # Not a required check there: a workflow with a paths filter never reports on the pull requests it
-# skips. Every push to staging runs it, though, and production requires all eight on its commit.
+# skips. Every push to staging runs it, though, and production requires every leg on its commit.
 on:
   pull_request:
     branches: [staging]
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        combo: [required, db, auth, billing, kv, workflows, onboarding, uploads, all]
+        combo: [required, db, email, auth, auth-email, billing, kv, workflows, onboarding, uploads, all]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
