@@ -17,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The base's hook, not the pull request's own: a pull request cannot edit its way past it.
+          ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: .husky
       - name: The title is a conventional commit
         env:
