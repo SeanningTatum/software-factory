@@ -3,6 +3,7 @@ import { type AppEnv, CloudflareEnv, setting } from "#/app/env.ts";
 import { CurrentRequest } from "#/app/request.ts";
 import { binding } from "#/blocks/shared/binding.ts";
 import { workerVersion } from "#/blocks/shared/version.ts";
+import type { AnalyticsDeliveryError } from "../errors.ts";
 import type { AnalyticsEvent } from "../lib/catalog.ts";
 import type { AnalyticsAdapter, Captured } from "./adapter.ts";
 import { analyticsEngineAdapter, type DataPointWriter } from "./adapters/analytics-engine.ts";
@@ -34,6 +35,7 @@ export class Analytics extends Context.Service<
   Analytics,
   {
     readonly capture: (event: AnalyticsEvent, distinctId?: string) => Effect.Effect<void>;
+    readonly flush: Effect.Effect<void, AnalyticsDeliveryError>;
   }
 >()("app/features/analytics/Analytics") {
   static readonly layerWith = (pick: (env: AppEnv) => AnalyticsAdapter) =>
@@ -45,15 +47,22 @@ export class Analytics extends Context.Service<
         const adapter = pick(env);
         const buffer: Array<Captured> = [];
 
-        yield* Effect.addFinalizer(() =>
+        const flush = Effect.suspend(() =>
           buffer.length === 0
             ? Effect.void
-            : adapter.send(buffer.splice(0)).pipe(
-                Effect.withSpan("Analytics.flush", { attributes: { provider: adapter.name } }),
-                Effect.catch((error) =>
-                  Effect.logWarning("analytics delivery failed; events dropped", error),
+            : adapter
+                .send(buffer.splice(0))
+                .pipe(
+                  Effect.withSpan("Analytics.flush", { attributes: { provider: adapter.name } }),
                 ),
-              ),
+        );
+
+        yield* Effect.addFinalizer(() =>
+          flush.pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("analytics delivery failed; events dropped", error),
+            ),
+          ),
         );
 
         const capture = Effect.fn("Analytics.capture")(function* (
@@ -67,7 +76,7 @@ export class Analytics extends Context.Service<
             timestamp: DateTime.formatIso(now),
           });
         });
-        return Analytics.of({ capture });
+        return Analytics.of({ capture, flush });
       }),
     );
 

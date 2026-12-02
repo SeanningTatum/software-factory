@@ -10,10 +10,10 @@ export interface Steps {
   ) => Promise<void>;
 }
 
-export type RunEffect<R> = (effect: Effect.Effect<void, never, R>) => Promise<void>;
+export type RunEffect<R> = (effect: Effect.Effect<void, unknown, R>) => Promise<void>;
 
 // Cloudflare retries a failed step itself; without this the failure leaves no log or report.
-export const traced = <R>(workflow: string, step: string, effect: Effect.Effect<void, never, R>) =>
+export const traced = <E, R>(workflow: string, step: string, effect: Effect.Effect<void, E, R>) =>
   effect.pipe(
     Effect.tapCause((cause) =>
       Effect.logError(`${workflow} step failed`, cause).pipe(

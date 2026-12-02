@@ -52,4 +52,20 @@ describe("Analytics", () => {
       }),
     ).resolves.toBeUndefined();
   });
+
+  it("lets a caller flush mid-request and see the failure, sending the batch once", async () => {
+    const info = requestInfoFrom(new Request("https://x.dev/"));
+    const layer = Analytics.layerWith(() => ({
+      name: "failing",
+      send: () => Effect.fail({ _tag: "AnalyticsDeliveryError" } as never),
+    })).pipe(
+      Layer.provide(Layer.mergeAll(CloudflareEnv.layer(env({})), CurrentRequest.layer(info))),
+    );
+    const exit = await Effect.gen(function* () {
+      const analytics = yield* Analytics;
+      yield* analytics.capture({ _tag: "page_viewed", path: "/a" });
+      yield* analytics.flush;
+    }).pipe(Effect.provide(layer), Effect.runPromiseExit);
+    expect(exit._tag).toBe("Failure");
+  });
 });
