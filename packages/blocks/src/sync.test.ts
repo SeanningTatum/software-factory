@@ -200,6 +200,17 @@ describe("boundaryProblems", () => {
     expect(messages(root)).toEqual([]);
   });
 
+  test("a type declared above a real import hides no cycle", () => {
+    const root = project({
+      "src/blocks/ui/lib/a.ts": [
+        "export type Mode = { on: boolean }",
+        'import { c } from "#/blocks/consent/lib/c.ts";',
+      ].join("\n"),
+      "src/blocks/consent/lib/c.ts": 'import { a } from "#/blocks/ui/lib/a.ts";\n',
+    });
+    expect(messages(root).join("\n")).toContain("import cycle");
+  });
+
   test("a feature may be named like a root folder", () => {
     const root = project({
       "src/features/features/feature.json": manifest("features"),

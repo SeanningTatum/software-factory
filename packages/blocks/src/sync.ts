@@ -152,7 +152,7 @@ const crossing = (manifests: Features, owner: string, target: string): string | 
  * `import type … from` and `export type … from`, which are erased at build and so can't make a cycle.
  * shortcut: `import { type X }` still counts as a real import; parse the statements if that bites.
  */
-const TYPE_ONLY = /^\s*(?:import|export)\s+type\s[^;]*?from\s*["'][^"']+["'];?/gm;
+const TYPE_ONLY = /^[ \t]*(?:import|export) type\b[^;"'=]*["'][^"'\n]+["'];?/gm;
 
 /** Which features import which at run time, with the first file that does it. */
 type Edges = Map<string, Map<string, string>>;
