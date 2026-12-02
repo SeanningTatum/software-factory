@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAX_FILES_PER_USER, PAGE_SIZE } from "../constants.ts";
 import { memoryBucket } from "./memory-bucket.ts";
 import { Uploads } from "./uploads.ts";
@@ -108,6 +108,18 @@ describe("Uploads", () => {
     expect(second.files.at(-1)?.name).toBe("f0.png");
     expect(second.cursor).toBeUndefined();
   });
+
+  it.each(["a b", "x".repeat(1025), "../?", ""])(
+    "refuses the cursor %j with InvalidInput, without asking R2",
+    async (cursor) => {
+      const { bucket } = memoryBucket();
+      const list = vi.fn(bucket.list);
+      const uploads = Uploads.make({ ...bucket, list }, undefined);
+      const exit = await Effect.runPromiseExit(uploads.list("u1", cursor));
+      expect(JSON.stringify(exit)).toContain("InvalidInput");
+      expect(list).not.toHaveBeenCalled();
+    },
+  );
 
   it("names a file so that a later upload lists first", async () => {
     const uploads = Uploads.make(memoryBucket().bucket, undefined);

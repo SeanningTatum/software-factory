@@ -52,6 +52,7 @@ export interface Bucket {
   }>;
 }
 const HEAD_BYTES = 16;
+const CURSOR_PATTERN = /^[\w+/=-]{1,1024}$/;
 const FORM_OVERHEAD = 16 * 1024;
 const NAME_MAX = 200;
 
@@ -79,7 +80,7 @@ export class Uploads extends Context.Service<
     readonly list: (
       userId: string,
       cursor?: string,
-    ) => Effect.Effect<FilePage, StorageError | NotConfigured>;
+    ) => Effect.Effect<FilePage, StorageError | NotConfigured | InvalidInput>;
     readonly download: (
       userId: string,
       id: string,
@@ -128,6 +129,8 @@ export class Uploads extends Context.Service<
     });
 
     const list = Effect.fn("Uploads.list")(function* (userId: string, cursor?: string) {
+      if (cursor !== undefined && !CURSOR_PATTERN.test(cursor))
+        return yield* new InvalidInput({ issues: "bad cursor" });
       const prefix = prefixFor(userId);
       const page = yield* call("list", () =>
         bucket.list({
