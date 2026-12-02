@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Metric } from "web-vitals";
 import {
   anonIdCookie,
   browserDistinctId,
   clearAnonIdCookie,
   readAnonId,
+  reportWebVitals,
   vitalEvent,
 } from "./browser.ts";
 
@@ -47,5 +48,30 @@ describe("anon id cookie", () => {
     expect(parts(clearAnonIdCookie)[0]).toBe(parts(set)[0]);
     expect(path(clearAnonIdCookie)).toBe(path(set));
     expect(clearAnonIdCookie.split("; ")).toContain("Max-Age=0");
+  });
+});
+
+const vitals = vi.hoisted(() => ({ callbacks: [] as Array<(metric: unknown) => void> }));
+vi.mock("web-vitals", () => {
+  const on = (callback: (metric: unknown) => void) => void vitals.callbacks.push(callback);
+  return { onCLS: on, onFCP: on, onINP: on, onLCP: on, onTTFB: on };
+});
+
+describe("reportWebVitals", () => {
+  it("sends a metric while consent stands and drops it once withdrawn", async () => {
+    const fetchSpy = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    let granted = true;
+    await reportWebVitals(
+      () => "/",
+      () => granted,
+    );
+    const metric = { name: "LCP", value: 1, rating: "good" };
+    vitals.callbacks[0]?.(metric);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    granted = false;
+    vitals.callbacks[0]?.(metric);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

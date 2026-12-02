@@ -11,6 +11,8 @@ import { useConsent } from "./consent-banner.tsx";
 export function AnalyticsTracker() {
   const { granted } = useConsent();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const grantedNow = useRef(granted);
+  grantedNow.current = granted;
   const vitalsStarted = useRef(false);
   const lastPath = useRef<string | undefined>(undefined);
 
@@ -33,7 +35,10 @@ export function AnalyticsTracker() {
   useEffect(() => {
     if (!granted || vitalsStarted.current) return;
     vitalsStarted.current = true;
-    void reportWebVitals(() => window.location.pathname);
+    void reportWebVitals(
+      () => window.location.pathname,
+      () => grantedNow.current,
+    );
   }, [granted]);
 
   return null;
