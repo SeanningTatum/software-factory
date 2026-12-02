@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadManifests } from "@seanningtatum/software-factory-blocks";
 
 const SCRIPT = join(import.meta.dirname, "../scripts/bundle-template.ts");
 
@@ -60,4 +61,20 @@ test("a project carries the CLI that made it, so `setup` runs from the project",
     `^${read("../package.json").version}`,
   );
   expect(project.scripts.setup).toBe("create-software-factory setup");
+});
+
+test("every dependency a feature.json lists has the version the template package.json holds", () => {
+  const template = join(import.meta.dirname, "../../../templates/saas-starter");
+  const pkg = JSON.parse(readFileSync(join(template, "package.json"), "utf8"));
+  const drift: Array<string> = [];
+  for (const m of loadManifests(template).values())
+    for (const field of ["dependencies", "devDependencies"] as const)
+      for (const [name, version] of Object.entries(m.packageJson?.[field] ?? {})) {
+        const have = pkg[field]?.[name];
+        if (have !== version)
+          drift.push(
+            `${m.name} feature.json lists ${name}@${version}, template package.json has ${have}`,
+          );
+      }
+  expect(drift).toEqual([]);
 });
