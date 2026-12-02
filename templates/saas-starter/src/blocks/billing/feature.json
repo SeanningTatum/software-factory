@@ -24,7 +24,7 @@
     }
   },
   "packageJson": {
-    "dependencies": { "@better-auth/stripe": "^1.7.27", "stripe": "^23.2.0" }
+    "dependencies": { "@better-auth/stripe": "^1.7.29", "stripe": "^23.2.0" }
   },
   "setup": [
     {
