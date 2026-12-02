@@ -3,8 +3,8 @@ import { physical, rootRoute } from "@tanstack/virtual-file-routes";
 
 /** The route tree: the root route plus every enabled feature's routes folder. */
 export const routes = rootRoute("__root.tsx", [
-  physical("../features/core/analytics/routes"),
+  physical("../blocks/analytics/routes"),
   physical("../features/home/routes"),
-  physical("../features/core/observability/routes"),
+  physical("../blocks/observability/routes"),
   physical("../features/docs/routes"),
 ]);

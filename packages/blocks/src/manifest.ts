@@ -101,16 +101,17 @@ export const envNames: ReadonlyArray<EnvName> = ["production", "staging"];
 
 const decodeManifest = Schema.decodeUnknownSync(BlockManifest);
 
+/** The blocks the template ships: what `add` copies in and `remove` takes out. */
+export const BLOCKS_DIR = "src/blocks";
+/** The project's own features. The template ships `home` and `onboarding` there. */
 export const FEATURES_DIR = "src/features";
-/** The group folder for core modules: shared services other features build on, with no pages. */
-export const CORE_DIR = `${FEATURES_DIR}/core`;
-/** Shared pure helpers inside core. Not a module: it has no feature.json and is always there. */
-export const SHARED_LIB_DIR = `${CORE_DIR}/lib`;
+/** Shared pure helpers. Not a block: it has no feature.json and is always there. */
+export const SHARED_LIB_DIR = `${BLOCKS_DIR}/shared`;
 export const MANIFEST_FILE = "feature.json";
-/** Names no feature may take: the core group folder and the shared helpers folder. */
-export const RESERVED_NAMES: ReadonlyArray<string> = ["core", "lib"];
+/** Names no feature may take: the shared helpers folder. */
+export const RESERVED_NAMES: ReadonlyArray<string> = ["shared"];
 
-/** A manifest plus where it was found: `src/features/<name>` or `src/features/core/<name>`. */
+/** A manifest plus where it was found: `src/blocks/<name>` or `src/features/<name>`. */
 export type Feature = BlockManifest & {
   /** The feature's folder, from the project root. */
   readonly dir: string;
@@ -119,9 +120,7 @@ export type Feature = BlockManifest & {
 export const readManifest = (path: string): BlockManifest => {
   const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
   if (typeof raw === "object" && raw !== null && "core" in raw) {
-    throw new Error(
-      `${path}: "core" is now "required"; rename the key (a core module is one that lives in ${CORE_DIR})`,
-    );
+    throw new Error(`${path}: "core" is now "required"; rename the key`);
   }
   return decodeManifest(raw);
 };
@@ -140,9 +139,9 @@ const unsafeFile = (file: string): string | undefined => {
   return undefined;
 };
 
-/** Whether a feature lives in the core group. */
-export const isCoreModule = (feature: Pick<Feature, "dir">) =>
-  feature.dir.startsWith(`${CORE_DIR}/`);
+/** Whether a feature is the project's own, in src/features, and not a shipped block. */
+export const isOwn = (feature: Pick<Feature, "dir"> | undefined) =>
+  feature?.dir.startsWith(`${FEATURES_DIR}/`) ?? false;
 
 /** Folders under `parent` that hold a feature.json. */
 const manifestDirs = (root: string, parent: string): ReadonlyArray<string> => {
@@ -178,10 +177,10 @@ export const rejectClashes = (manifests: ReadonlyMap<string, BlockManifest>) => 
   }
 };
 
-/** Reads every feature.json under src/features and src/features/core, required ones included. */
+/** Reads every feature.json under src/blocks and src/features, required ones included. */
 export const loadManifests = (root: string): Map<string, Feature> => {
   const manifests = new Map<string, Feature>();
-  const dirs = [...manifestDirs(root, CORE_DIR), ...manifestDirs(root, FEATURES_DIR)];
+  const dirs = [BLOCKS_DIR, FEATURES_DIR].flatMap((dir) => manifestDirs(root, dir));
   for (const dir of dirs) {
     const path = `${dir}/${MANIFEST_FILE}`;
     const folder = dir.slice(dir.lastIndexOf("/") + 1);

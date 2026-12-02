@@ -42,7 +42,7 @@ const camel = (name: string) => {
 const has = (root: string, feature: Feature, file: Contribution) =>
   existsSync(join(root, feature.dir, `${file}.ts`));
 
-/** A feature's folder as seen from src/gen or src/routes: `../features/...`. */
+/** A feature's folder as seen from src/gen or src/routes: `../blocks/...`. */
 const fromSrc = (feature: Feature) => `../${feature.dir.replace(/^src\//, "")}`;
 
 const importPath = (feature: Feature, file: Contribution) => `${fromSrc(feature)}/${file}.ts`;

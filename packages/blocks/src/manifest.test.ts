@@ -7,9 +7,9 @@ import { loadManifests } from "./manifest.ts";
 const project = (features: Record<string, Record<string, unknown>>) => {
   const root = mkdtempSync(join(tmpdir(), "software-factory-manifest-"));
   for (const [name, extra] of Object.entries(features)) {
-    mkdirSync(join(root, "src/features", name), { recursive: true });
+    mkdirSync(join(root, "src/blocks", name), { recursive: true });
     const manifest = { name, title: name, description: name, requires: [], ...extra };
-    writeFileSync(join(root, "src/features", name, "feature.json"), JSON.stringify(manifest));
+    writeFileSync(join(root, "src/blocks", name, "feature.json"), JSON.stringify(manifest));
   }
   return root;
 };

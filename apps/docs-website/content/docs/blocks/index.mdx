@@ -18,7 +18,7 @@ puts one in, with the blocks it needs; `remove <block>` takes it out.
 | [`auth-email`](/docs/blocks/auth-email) | What auth does with email, through Better Auth's emailOTP plugin: a code to verify the address at sign-up, to reset a password, and to sign in without one. |
 | [`billing`](/docs/blocks/billing) | Stripe subscriptions through Better Auth's Stripe plugin: checkout, customer portal and webhooks. |
 | [`uploads`](/docs/blocks/uploads) | Per-user file uploads to R2 with size, type and magic-byte checks, a rate limit and an upload state machine. |
-| [`workflows`](/docs/blocks/workflows) | A durable onboarding Cloudflare Workflow whose steps are Effects, in the order a state machine sets. |
+| [`workflows`](/docs/blocks/workflows) | The pieces a feature builds a durable Cloudflare Workflow from: an entrypoint whose steps are Effects, step tracing, and a client that starts one run per id. |
 
 ## In every project
 
@@ -28,4 +28,4 @@ puts one in, with the blocks it needs; `remove <block>` takes it out.
 | [`analytics`](/docs/blocks/analytics) | A typed event catalog, an Analytics service with console, PostHog and Analytics Engine adapters, the browser helpers that send page views and web vitals, and /api/events. |
 | [`ui`](/docs/blocks/ui) | shadcn/ui components, the cn helper, useHydrated, and the site header and footer. |
 | [`consent`](/docs/blocks/consent) | The cookie consent banner and its state machine, the cookie settings button, and the analytics tracker that waits for consent. Honours Do Not Track and Global Privacy Control. |
-| [`home`](/docs/blocks/home) | The home page and the /api/health check. |
+| [`home`](/docs/features/home) | The home page and the /api/health check. |

@@ -20,7 +20,11 @@ export const BLOCKS_TOP_FIRST: ReadonlyArray<Block> = [
     needs: [],
   },
   { name: "kv", summary: "A typed Workers KV store with a read-through cache.", needs: [] },
-  { name: "workflows", summary: "A durable onboarding flow on Cloudflare Workflows.", needs: [] },
+  {
+    name: "workflows",
+    summary: "The pieces a durable Cloudflare Workflow is built from.",
+    needs: [],
+  },
 ];
 
 const CLI_ORDER: ReadonlyArray<BlockName> = ["db", "kv", "auth", "billing", "workflows", "uploads"];

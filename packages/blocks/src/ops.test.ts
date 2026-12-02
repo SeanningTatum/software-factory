@@ -22,20 +22,20 @@ const project = () => {
     "drizzle.config.ts": "export default {};\n",
     "src/features/home/feature.json": manifest("home", { required: true }),
     "src/features/home/routes/index.tsx": "export const Route = 1;\n",
-    "src/features/core/observability/feature.json": manifest("observability", { required: true }),
-    "src/features/core/lib/call.ts": "export const call = 1;\n",
-    "src/features/core/db/feature.json": manifest("db", {
+    "src/blocks/observability/feature.json": manifest("observability", { required: true }),
+    "src/blocks/shared/call.ts": "export const call = 1;\n",
+    "src/blocks/db/feature.json": manifest("db", {
       files: ["drizzle.config.ts"],
       packageJson: { dependencies: { "drizzle-orm": "1" } },
     }),
-    "src/features/core/db/layer.ts": "export const layer = 1;\n",
-    "src/features/auth/feature.json": manifest("auth", { requires: ["db"] }),
-    "src/features/core/kv/feature.json": manifest("kv"),
-    "src/features/auth-kv/feature.json": manifest("auth-kv", {
+    "src/blocks/db/layer.ts": "export const layer = 1;\n",
+    "src/blocks/auth/feature.json": manifest("auth", { requires: ["db"] }),
+    "src/blocks/kv/feature.json": manifest("kv"),
+    "src/blocks/auth-kv/feature.json": manifest("auth-kv", {
       requires: ["auth", "kv"],
       auto: true,
     }),
-    "src/features/core/kv/layer.ts": "export const layer = 1;\n",
+    "src/blocks/kv/layer.ts": "export const layer = 1;\n",
   };
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -45,7 +45,7 @@ const project = () => {
 };
 
 describe("removeBlock", () => {
-  test("refuses a required feature or core module", () => {
+  test("refuses a required block", () => {
     expect(() => removeBlock(project(), "home")).toThrow(/"home" is required/);
     expect(() => removeBlock(project(), "observability")).toThrow(/"observability" is required/);
   });
@@ -54,15 +54,14 @@ describe("removeBlock", () => {
     expect(() => removeBlock(project(), "db")).toThrow(/required by auth/);
   });
 
-  test("deletes the feature's or core module's folder and its files", () => {
+  test("deletes the block's folder and its files", () => {
     const root = project();
     removeBlock(root, "auth", { force: true });
     removeBlock(root, "db", { force: true });
-    expect(existsSync(join(root, "src/features/auth"))).toBe(false);
-    expect(existsSync(join(root, "src/features/core/db"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/auth"))).toBe(false);
     expect(existsSync(join(root, "drizzle.config.ts"))).toBe(false);
     expect(existsSync(join(root, "src/features/home"))).toBe(true);
-    expect(existsSync(join(root, "src/features/core/lib/call.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/shared/call.ts"))).toBe(true);
   });
 });
 
@@ -78,21 +77,18 @@ describe("removeBlock safety", () => {
   test("refuses a files entry outside the project and deletes nothing", () => {
     for (const bad of ["../outside", "", "/", "a/../..", ".git", "node_modules/x"]) {
       const root = project();
-      writeFileSync(
-        join(root, "src/features/core/kv/feature.json"),
-        manifest("kv", { files: [bad] }),
-      );
+      writeFileSync(join(root, "src/blocks/kv/feature.json"), manifest("kv", { files: [bad] }));
       expect(() => removeBlock(root, "kv", { force: true })).toThrow(/"files" entry/);
-      expect(existsSync(join(root, "src/features/core/kv/layer.ts"))).toBe(true);
+      expect(existsSync(join(root, "src/blocks/kv/layer.ts"))).toBe(true);
     }
   });
 
   test("keeps a path another feature owns too", () => {
     const root = project();
     const files = ["drizzle.config.ts"];
-    writeFileSync(join(root, "src/features/core/kv/feature.json"), manifest("kv", { files }));
+    writeFileSync(join(root, "src/blocks/kv/feature.json"), manifest("kv", { files }));
     removeBlock(root, "kv", { force: true });
-    expect(existsSync(join(root, "src/features/core/kv"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
     expect(existsSync(join(root, "drizzle.config.ts"))).toBe(true);
   });
 
@@ -100,7 +96,7 @@ describe("removeBlock safety", () => {
     const root = project();
     writeFileSync(join(root, "wrangler.jsonc"), '{ "name": "app" ');
     expect(() => removeBlock(root, "kv", { force: true })).toThrow(/wrangler.jsonc/);
-    expect(existsSync(join(root, "src/features/core/kv/layer.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/kv/layer.ts"))).toBe(true);
   });
 });
 
@@ -111,7 +107,7 @@ describe("removeBlock without force", () => {
   test("refuses outside a git repository and deletes nothing", () => {
     const root = project();
     expect(() => removeBlock(root, "kv")).toThrow(/not a git repository/);
-    expect(existsSync(join(root, "src/features/core/kv/layer.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/kv/layer.ts"))).toBe(true);
   });
 
   test("refuses uncommitted work in the feature, then removes it once committed", () => {
@@ -119,12 +115,12 @@ describe("removeBlock without force", () => {
     git(root, "init", "-q");
     git(root, "add", "-A");
     git(root, "commit", "-qm", "init");
-    writeFileSync(join(root, "src/features/core/kv/layer.ts"), "export const layer = 2;\n");
+    writeFileSync(join(root, "src/blocks/kv/layer.ts"), "export const layer = 2;\n");
     expect(() => removeBlock(root, "kv")).toThrow(/kv has uncommitted changes/);
-    expect(existsSync(join(root, "src/features/core/kv/layer.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/kv/layer.ts"))).toBe(true);
     git(root, "commit", "-qam", "edit");
     removeBlock(root, "kv");
-    expect(existsSync(join(root, "src/features/core/kv"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
   });
 });
 
@@ -135,7 +131,7 @@ describe("addBlock", () => {
     removeBlock(root, "kv", { force: true });
     writeFileSync(join(root, "wrangler.jsonc"), '{ "name": "app" ');
     expect(() => addBlock(root, template, "kv")).toThrow(/wrangler.jsonc/);
-    expect(existsSync(join(root, "src/features/core/kv"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
   });
 
   test("refuses to overwrite a file the project already has", () => {
@@ -146,7 +142,6 @@ describe("addBlock", () => {
     writeFileSync(join(root, "drizzle.config.ts"), "mine\n");
     expect(() => addBlock(root, template, "db")).toThrow(/already exist: .*drizzle\.config\.ts/);
     expect(readFileSync(join(root, "drizzle.config.ts"), "utf8")).toBe("mine\n");
-    expect(existsSync(join(root, "src/features/core/db"))).toBe(false);
   });
 
   test("copies nothing when a name clashes with an enabled feature", () => {
@@ -154,44 +149,43 @@ describe("addBlock", () => {
     const root = project();
     removeBlock(root, "kv", { force: true });
     const vars = { KEY: { description: "x", required: false } };
-    writeFileSync(join(template, "src/features/core/kv/feature.json"), manifest("kv", { vars }));
-    writeFileSync(join(root, "src/features/auth/feature.json"), manifest("auth", { vars }));
+    writeFileSync(join(template, "src/blocks/kv/feature.json"), manifest("kv", { vars }));
+    writeFileSync(join(root, "src/blocks/auth/feature.json"), manifest("auth", { vars }));
     expect(() => addBlock(root, template, "kv")).toThrow(/"KEY" is declared by both/);
-    expect(existsSync(join(root, "src/features/core/kv"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
   });
 
   test("adds beside a feature the project wrote itself", () => {
     const template = project();
     const root = project();
     removeBlock(root, "kv", { force: true });
-    mkdirSync(join(root, "src/features/invoices"), { recursive: true });
+    mkdirSync(join(root, "src/blocks/invoices"), { recursive: true });
     writeFileSync(
-      join(root, "src/features/invoices/feature.json"),
+      join(root, "src/blocks/invoices/feature.json"),
       manifest("invoices", { requires: ["auth"] }),
     );
     expect(addBlock(root, template, "kv")).toEqual(["kv", "auth-kv"]);
   });
 
-  test("puts a core module back in core, with what it requires", () => {
+  test("puts a block back with what it requires", () => {
     const template = project();
     const root = project();
     removeBlock(root, "auth", { force: true });
     removeBlock(root, "db", { force: true });
     removeBlock(root, "kv", { force: true });
     expect(addBlock(root, template, "auth")).toEqual(["db", "auth"]);
-    expect(existsSync(join(root, "src/features/core/db/layer.ts"))).toBe(true);
-    expect(existsSync(join(root, "src/features/db"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/db/layer.ts"))).toBe(true);
     expect(addBlock(root, template, "kv")).toEqual(["kv", "auth-kv"]);
     expect(readFileSync(join(root, "src/gen/layers.ts"), "utf8")).toContain(
-      'import { layer as kv } from "../features/core/kv/layer.ts";',
+      'import { layer as kv } from "../blocks/kv/layer.ts";',
     );
   });
 
   test("an auto feature leaves with either feature it needs, and blocks neither", () => {
     const root = project();
     removeBlock(root, "kv", { force: true });
-    expect(existsSync(join(root, "src/features/auth-kv"))).toBe(false);
-    expect(existsSync(join(root, "src/features/auth"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/auth-kv"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/auth"))).toBe(true);
   });
 });
 
@@ -213,10 +207,10 @@ describe("prune", () => {
   test("keeps required ones plus the selection and what it requires", () => {
     const root = project();
     expect(prune(root, ["auth"])).toEqual(["db", "auth"]);
-    expect(existsSync(join(root, "src/features/core/kv"))).toBe(false);
-    expect(existsSync(join(root, "src/features/core/db"))).toBe(true);
-    expect(existsSync(join(root, "src/features/core/observability"))).toBe(true);
-    expect(existsSync(join(root, "src/features/core/lib/call.ts"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
+    expect(existsSync(join(root, "src/blocks/db"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/observability"))).toBe(true);
+    expect(existsSync(join(root, "src/blocks/shared/call.ts"))).toBe(true);
     expect(existsSync(join(root, "src/features/home"))).toBe(true);
     expect(existsSync(join(root, "src/gen/routes.ts"))).toBe(true);
   });

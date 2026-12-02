@@ -1,9 +1,9 @@
 import { Effect } from "effect";
 import { type AppEnv, CloudflareEnv, setting } from "#/app/env.ts";
-import { selectAdapter } from "#/features/core/analytics/api/analytics.ts";
-import { binding } from "#/features/core/lib/binding.ts";
-import { outsideCall } from "#/features/core/lib/call.ts";
-import { type WorkerVersion, workerVersion } from "#/features/core/lib/version.ts";
+import { selectAdapter } from "#/blocks/analytics/api/analytics.ts";
+import { binding } from "#/blocks/shared/binding.ts";
+import { outsideCall } from "#/blocks/shared/call.ts";
+import { type WorkerVersion, workerVersion } from "#/blocks/shared/version.ts";
 import { requiredSettings } from "#/gen/env.ts";
 
 interface Pingable {

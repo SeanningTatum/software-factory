@@ -1,0 +1,6 @@
+{
+  "name": "workflows",
+  "title": "Workflows",
+  "description": "The pieces a feature builds a durable Cloudflare Workflow from: an entrypoint whose steps are Effects, step tracing, and a client that starts one run per id.",
+  "requires": []
+}

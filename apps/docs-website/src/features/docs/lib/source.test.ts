@@ -12,13 +12,13 @@ test("slugs with no file have no page", () => {
 });
 
 const templateFeatures = fileURLToPath(
-  new URL("../../../../../../templates/saas-starter/src/features", import.meta.url),
+  new URL("../../../../../../templates/saas-starter/src/blocks", import.meta.url),
 );
 
 const blockNames = (folder: string) =>
   readdirSync(folder).filter((name) => existsSync(`${folder}/${name}/feature.json`));
 
 test("every block in the template has a page under Blocks", () => {
-  const names = [...blockNames(templateFeatures), ...blockNames(`${templateFeatures}/core`)];
+  const names = [...blockNames(templateFeatures)];
   expect(names.filter((name) => !source.getPage(["blocks", name]))).toEqual([]);
 });

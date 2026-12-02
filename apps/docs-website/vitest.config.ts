@@ -21,7 +21,7 @@ export default defineConfig({
     coverage: {
       // On only in `bun run test` (`--coverage`): a run of one file can't meet a whole-app floor.
       provider: "v8",
-      include: ["src/{app,features}/**/*.{ts,tsx}"],
+      include: ["src/{app,blocks,features}/**/*.{ts,tsx}"],
       exclude: [
         "**/*.test.*",
         "**/*.d.ts",

@@ -38,7 +38,7 @@ describe("runbook config", () => {
   });
 
   it("declares the alert webhook secret", () => {
-    const feature = JSON.parse(read("src/features/core/observability/feature.json"));
+    const feature = JSON.parse(read("src/blocks/observability/feature.json"));
     expect(feature.secrets).toHaveProperty("ALERT_WEBHOOK_URL");
   });
 

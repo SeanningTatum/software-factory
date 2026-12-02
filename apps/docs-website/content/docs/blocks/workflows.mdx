@@ -1,12 +1,19 @@
 ---
 title: Workflows
-description: "A durable onboarding Cloudflare Workflow whose steps are Effects, in the order a state machine sets."
+description: "The pieces a feature builds a durable Cloudflare Workflow from: an entrypoint whose steps are Effects, step tracing, and a client that starts one run per id."
 ---
 
 ## Add it
 
 ```bash
 create-software-factory add workflows
+```
+
+The block holds no workflow of its own. For a working example, add the `onboarding` feature, which
+brings this block with it:
+
+```bash
+create-software-factory add onboarding
 ```
 
 To come: its bindings and secrets, how to use it, and how it is tested.

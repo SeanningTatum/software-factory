@@ -12,8 +12,8 @@ const usage = `software-factory-blocks <command>
                     generated block of each feature's TIMELINE.md from feature.json files
   check             fail when generated files are stale, a file has no owner, or an import
                     crosses a feature boundary
-  list              list what can be removed: optional features and core modules
-  remove <feature>  delete a feature or core module and everything it owns; refuses when its
+  list              list what can be removed: optional blocks and features
+  remove <feature>  delete a block or feature and everything it owns; refuses when its
                     files have uncommitted changes, unless --force
 
 Add features with: bunx create-software-factory add <feature>`;
