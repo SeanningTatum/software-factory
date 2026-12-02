@@ -441,6 +441,25 @@ describe("scaffold", () => {
     }
   });
 
+  test("remove checks every name before removing any", () => {
+    const dir = target();
+    scaffold({
+      templateDir: TEMPLATE,
+      harnessDir: undefined,
+      targetDir: dir,
+      name: "rm",
+      features: ["kv"],
+    });
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(() => remove(["kv", "nope"], true)).toThrow(/Not an enabled feature: nope/);
+    } finally {
+      process.chdir(cwd);
+    }
+    expect(existsSync(join(dir, "src/blocks/kv/feature.json"))).toBe(true);
+  });
+
   test("accepts the old block names d1 and r2", () => {
     const dir = target();
     const result = scaffold({

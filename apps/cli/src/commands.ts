@@ -149,6 +149,10 @@ export const remove = (names: ReadonlyArray<string>, force = false) => {
   const features = featureArgs(names);
   const root = process.cwd();
   readProject(root);
+  // Checked before the first one is removed, so a mistyped name leaves nothing half removed.
+  const enabled = loadManifests(root);
+  const unknown = features.filter((f) => !enabled.has(f));
+  if (unknown.length) throw new Error(`Not an enabled feature: ${unknown.join(", ")}`);
   for (const feature of features) removeBlock(root, feature, { force });
   console.log(
     `Removed ${features.join(", ")}. Install packages to drop the ones it used. If it had tables, the next db:generate writes DROP TABLE for them: read that migration before you apply it.`,
