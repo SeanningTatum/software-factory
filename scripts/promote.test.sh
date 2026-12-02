@@ -67,15 +67,16 @@ git commit -q --allow-empty -m next
 git push -q origin staging
 git push -q origin "$(git commit-tree -p origin/production -m stray 'HEAD^{tree}'):refs/heads/production"
 stray=$(at production)
-expect fail "production did not move" v9
+expect fail "Production did not move" v9
 [ "$(at production)" = "$stray" ]
+! tags | grep -qx v9 # the refused push left no tag on GitHub
 
-# With production gone, the next run reuses the tag the refused one left and makes the branch.
+# With production gone, the next run reuses the local tag the refused one made and makes the branch.
 git push -q origin --delete production
 expect ok "Promoted v9"
 [ "$(at production)" = "$(at staging)" ]
 
-# A tag whose push failed is only local: the next run sends it before production moves.
+# A tag that exists only here is sent together with production.
 git commit -q --allow-empty -m again
 git push -q origin staging
 git tag v10 origin/staging
