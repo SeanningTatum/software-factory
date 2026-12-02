@@ -1,5 +1,18 @@
 # @seanningtatum/software-factory-blocks
 
+## 0.4.0
+
+### Minor Changes
+
+- 55a9fb9: Shipped blocks now live flat in `src/blocks/<name>/`, with shared helpers in `src/blocks/shared/`; the `core/` group and its one-kind rule are gone. `src/features/` holds a project's own features, starting with `home` and the optional `onboarding`. Nothing in `src/blocks/` may import from `src/features/`. The `workflows` block is now only the pieces a workflow is built from. An existing project moves its folders to match and rewrites its `#/features/` imports.
+
+### Patch Changes
+
+- a10ee5d: `remove` now counts gitignored files in a feature's folders as uncommitted work and names them, and `list` no longer offers the auto features that `remove` refuses.
+- Updated dependencies [a10ee5d]
+- Updated dependencies [55a9fb9]
+  - @seanningtatum/software-factory-lint@0.5.0
+
 ## 0.3.0
 
 ### Minor Changes
