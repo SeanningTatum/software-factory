@@ -108,9 +108,14 @@ export const add = (...names: ReadonlyArray<string>) => {
   const before = git(["status", "--porcelain"]);
   const hooked = existsSync(join(root, ".husky/pre-commit"));
   const ids = namespaceIds(root);
-  const added = features.flatMap((f) => addBlock(root, templateDir(), f));
-  // A new limiter arrives with its manifest's id, the same in every project; see `create`.
-  uniqueNamespaceIds(root, ids);
+  const added: Array<string> = [];
+  try {
+    for (const f of features) added.push(...addBlock(root, templateDir(), f));
+  } finally {
+    // A new limiter arrives with its manifest's id, the same in every project; see `create`.
+    // Also after a failure midway, or the next run would take the default id as the project's.
+    uniqueNamespaceIds(root, ids);
+  }
   resetHistory(root, added, `- ${today()} — Added with create-software-factory ${VERSION}.`);
   if (!added.length) {
     console.log(`Already on: ${features.join(", ")}.`);

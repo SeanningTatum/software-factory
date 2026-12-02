@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadManifests } from "@seanningtatum/software-factory-blocks";
@@ -389,6 +397,29 @@ describe("scaffold", () => {
     expect(after.length).toBeGreaterThan(before.size);
     expect(after.filter((id) => before.has(id)).length).toBe(before.size);
     expect(after.some((id) => /^[12]00\d$/.test(id))).toBe(false);
+  });
+
+  test("a multi-name add that fails midway still gives the blocks it added their own limiter ids", () => {
+    const dir = target();
+    scaffold({
+      templateDir: TEMPLATE,
+      harnessDir: undefined,
+      targetDir: dir,
+      name: "partial",
+      features: [],
+    });
+    // Not a feature (no feature.json), but in uploads' way: `uploads` fails after `auth` is in.
+    mkdirSync(join(dir, "src/blocks/uploads"), { recursive: true });
+    writeFileSync(join(dir, "src/blocks/uploads/keep.txt"), "mine\n");
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(() => add("auth", "uploads")).toThrow(/already exist/);
+    } finally {
+      process.chdir(cwd);
+    }
+    expect(existsSync(join(dir, "src/blocks/auth/feature.json"))).toBe(true);
+    expect([...namespaceIds(dir)].some((id) => /^[12]00\d$/.test(id))).toBe(false);
   });
 
   test("accepts the old block names d1 and r2", () => {
