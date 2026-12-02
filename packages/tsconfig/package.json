@@ -3,6 +3,11 @@
   "version": "0.2.0",
   "description": "Shared TypeScript presets for software-factory projects",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SeanningTatum/software-factory.git",
+    "directory": "packages/tsconfig"
+  },
   "files": [
     "*.json"
   ],
