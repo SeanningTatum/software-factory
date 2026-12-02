@@ -122,6 +122,29 @@ describe("removeBlock without force", () => {
     removeBlock(root, "kv");
     expect(existsSync(join(root, "src/blocks/kv"))).toBe(false);
   });
+
+  test("refuses a gitignored file in the feature and names it", () => {
+    const root = project();
+    writeFileSync(join(root, ".gitignore"), "*.local\n");
+    git(root, "init", "-q");
+    git(root, "add", "-A");
+    git(root, "commit", "-qm", "init");
+    writeFileSync(join(root, "src/blocks/kv/notes.local"), "mine\n");
+    expect(() => removeBlock(root, "kv")).toThrow(/!! src\/blocks\/kv\/notes\.local/);
+    expect(existsSync(join(root, "src/blocks/kv/notes.local"))).toBe(true);
+  });
+});
+
+describe("list", () => {
+  test("offers what remove accepts: not required, not auto", () => {
+    const root = project();
+    const bin = join(import.meta.dirname, "bin.ts");
+    const out = spawnSync("bun", [bin, "list"], { cwd: root, encoding: "utf8" }).stdout;
+    const names = out.split("\n").map((line) => line.split(" ")[0]);
+    expect(names).toContain("kv");
+    expect(names).not.toContain("auth-kv");
+    expect(names).not.toContain("home");
+  });
 });
 
 describe("addBlock", () => {

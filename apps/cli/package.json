@@ -3,6 +3,11 @@
   "version": "0.4.0",
   "description": "A software factory for Cloudflare Workers: compose a TanStack Start SaaS from blocks (database, auth, billing, KV, Workflows, uploads).",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SeanningTatum/software-factory.git",
+    "directory": "apps/cli"
+  },
   "type": "module",
   "bin": {
     "create-software-factory": "./dist/index.js"

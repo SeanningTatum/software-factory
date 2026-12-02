@@ -7,7 +7,7 @@ import { GENERATED_END, MACHINES_END, MACHINES_START, withBlock } from "./timeli
  * - every state can be reached from the start;
  * - no state is a trap: each one is final, or can still reach the start (the initial state, or
  *   where its eventless transitions settle) or a final state;
- * - the initial state invokes nothing, so the machine is safe to start during server render.
+ * - the initial state invokes and spawns nothing, so the machine is safe to start during server render.
  */
 export interface MachineProblem {
   readonly state: string;
@@ -146,6 +146,14 @@ export const checkMachine = (machine: AnyStateMachine): ReadonlyArray<MachinePro
       problems.push({
         state: name(node),
         message: "invokes an actor in the initial state; start it from an event instead",
+      });
+    }
+    // shortcut: sees `spawnChild(...)` itself, not a spawn inside assign() or enqueueActions(),
+    // whose bodies run only at runtime; widen it if a machine hides one there.
+    if (node.entry.some((action) => (action as { type?: string }).type === "xstate.spawnChild")) {
+      problems.push({
+        state: name(node),
+        message: "spawns an actor in the initial state's entry; spawn it from an event instead",
       });
     }
   }

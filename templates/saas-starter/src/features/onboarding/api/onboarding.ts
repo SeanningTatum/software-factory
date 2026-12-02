@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { Analytics } from "#/blocks/analytics/api/analytics.ts";
+import type { AnalyticsDeliveryError } from "#/blocks/analytics/errors.ts";
 import { type RunEffect, type Steps, traced } from "#/blocks/workflows/api/steps.ts";
 import { stepOrder } from "../machines/onboarding.machine.ts";
 
@@ -18,6 +19,13 @@ const work: Record<string, (params: OnboardingParams) => Effect.Effect<void, nev
   nudge: (params) => Effect.logInfo("onboarding: nudge", { userId: params.userId }),
 };
 
+const flushed = (effect: Effect.Effect<void, never, Analytics>) =>
+  Effect.gen(function* () {
+    yield* effect;
+    const analytics = yield* Analytics;
+    yield* analytics.flush;
+  }) satisfies Effect.Effect<void, AnalyticsDeliveryError, Analytics>;
+
 const WAIT = "1 days" as const;
 
 const complete = (params: OnboardingParams) =>
@@ -32,7 +40,7 @@ export const runOnboarding = async (
   runEffect: RunEffect<Analytics>,
 ) => {
   const run = (name: string, effect: Effect.Effect<void, never, Analytics>) =>
-    steps.run(name, () => runEffect(traced("onboarding", name, effect)));
+    steps.run(name, () => runEffect(traced("onboarding", name, flushed(effect))));
   for (const name of stepOrder()) {
     const stepWork = work[name];
     if (stepWork) await run(name, stepWork(params));

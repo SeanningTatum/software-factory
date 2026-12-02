@@ -108,9 +108,14 @@ export const add = (...names: ReadonlyArray<string>) => {
   const before = git(["status", "--porcelain"]);
   const hooked = existsSync(join(root, ".husky/pre-commit"));
   const ids = namespaceIds(root);
-  const added = features.flatMap((f) => addBlock(root, templateDir(), f));
-  // A new limiter arrives with its manifest's id, the same in every project; see `create`.
-  uniqueNamespaceIds(root, ids);
+  const added: Array<string> = [];
+  try {
+    for (const f of features) added.push(...addBlock(root, templateDir(), f));
+  } finally {
+    // A new limiter arrives with its manifest's id, the same in every project; see `create`.
+    // Also after a failure midway, or the next run would take the default id as the project's.
+    uniqueNamespaceIds(root, ids);
+  }
   resetHistory(root, added, `- ${today()} — Added with create-software-factory ${VERSION}.`);
   if (!added.length) {
     console.log(`Already on: ${features.join(", ")}.`);
@@ -144,6 +149,10 @@ export const remove = (names: ReadonlyArray<string>, force = false) => {
   const features = featureArgs(names);
   const root = process.cwd();
   readProject(root);
+  // Checked before the first one is removed, so a mistyped name leaves nothing half removed.
+  const enabled = loadManifests(root);
+  const unknown = features.filter((f) => !enabled.has(f));
+  if (unknown.length) throw new Error(`Not an enabled feature: ${unknown.join(", ")}`);
   for (const feature of features) removeBlock(root, feature, { force });
   console.log(
     `Removed ${features.join(", ")}. Install packages to drop the ones it used. If it had tables, the next db:generate writes DROP TABLE for them: read that migration before you apply it.`,
@@ -278,6 +287,15 @@ const DEPLOY_FIX: Readonly<Record<string, string>> = {
   [DEPLOY_SECRET]: "run `gh secret set CLOUDFLARE_API_TOKEN`",
 };
 
+/** The Cloudflare account, or undefined when it can't be told, as when packages aren't installed. */
+const lookupAccount = (root: string) => {
+  try {
+    return accountId(projectWrangler(root));
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * What deploy.yml needs from this machine: the Cloudflare account, the two URLs and the token. The
  * URLs are each environment's APP_URL, because /api/health refuses any other. Nothing is guessed.
@@ -285,7 +303,7 @@ const DEPLOY_FIX: Readonly<Record<string, string>> = {
 export const deployInputs = async (root: string, gh: Cli, hasRepository: boolean) => {
   if (!existsSync(join(root, WRANGLER_FILE))) return undefined; // not made from the template
   const variables = {
-    [DEPLOY_SWITCH]: process.env.CLOUDFLARE_ACCOUNT_ID || accountId(projectWrangler(root)),
+    [DEPLOY_SWITCH]: process.env.CLOUDFLARE_ACCOUNT_ID || lookupAccount(root),
     STAGING_URL: appUrl(root, "staging"),
     PRODUCTION_URL: appUrl(root, "production"),
   };

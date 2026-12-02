@@ -57,6 +57,15 @@
             "context": "matrix (uploads)"
           },
           {
+            "context": "matrix (email)"
+          },
+          {
+            "context": "matrix (auth-email)"
+          },
+          {
+            "context": "matrix (onboarding)"
+          },
+          {
             "context": "matrix (all)"
           }
         ]

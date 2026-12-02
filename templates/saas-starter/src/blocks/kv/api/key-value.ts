@@ -57,7 +57,9 @@ export class KeyValue extends Context.Service<
               kv.put(
                 key,
                 text,
-                ttlSeconds ? { expirationTtl: Math.max(ttlSeconds, MIN_TTL_SECONDS) } : undefined,
+                ttlSeconds === undefined
+                  ? undefined
+                  : { expirationTtl: Math.max(ttlSeconds, MIN_TTL_SECONDS) },
               ),
             ),
           ),

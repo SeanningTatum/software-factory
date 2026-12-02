@@ -7,10 +7,5 @@ export const SIGN_OUT = "/api/auth/sign-out";
 export const CODE_SIGN_IN = "/api/auth/sign-in/email-otp";
 export const VERIFY_EMAIL = "/api/auth/email-otp/verify-email";
 export const RESET_PASSWORD = "/api/auth/email-otp/reset-password";
-export const CODE_PATHS = [
-  CODE_SIGN_IN,
-  VERIFY_EMAIL,
-  RESET_PASSWORD,
-  "/api/auth/email-otp/send-verification-otp",
-  "/api/auth/email-otp/request-password-reset",
-];
+/** Every route under these is limited, so one the plugin adds later is too. */
+export const CODE_PREFIXES = ["/api/auth/email-otp/", "/api/auth/forget-password/"];

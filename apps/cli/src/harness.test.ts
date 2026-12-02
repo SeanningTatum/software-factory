@@ -46,6 +46,14 @@ describe("harness", () => {
     expect(readFileSync(join(project, ".claude/commands/check.md"), "utf8")).toBe("mine");
   });
 
+  test("sync refuses a missing harness folder and leaves the lock alone", () => {
+    const { harness, project } = setup();
+    installHarness(harness, project);
+    const lock = readFileSync(join(project, "harness.lock.json"), "utf8");
+    expect(() => syncHarness(join(harness, "gone"), project)).toThrow(/ships no harness/);
+    expect(readFileSync(join(project, "harness.lock.json"), "utf8")).toBe(lock);
+  });
+
   test("sync keeps a file of your own at a path the lock doesn't list", () => {
     const { harness, project } = setup();
     installHarness(harness, project);

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { Effect } from "effect";
-import { optedOutFrom, readConsent } from "#/blocks/consent/lib/consent.ts";
+import { consentFrom } from "#/blocks/consent/lib/consent.ts";
 import { runEffect } from "./run-effect.ts";
 
 export const getShell = createServerFn({ method: "GET" }).handler(({ context }) => {
@@ -9,10 +9,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(({ context }) 
   return runEffect(
     context,
     Effect.sync(() => ({
-      consent: {
-        stored: readConsent(request.headers.get("cookie")),
-        optedOut: optedOutFrom(request.headers),
-      },
+      consent: consentFrom(request),
     })),
     "shell",
   );

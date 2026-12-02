@@ -14,10 +14,12 @@ concurrency: release-${{ github.ref_name }}
 jobs:
   release:
     runs-on: ubuntu-latest
-    # The version PR needs contents and pull-requests; publishing uses NPM_TOKEN.
+    # The version PR needs contents and pull-requests; publishing uses NPM_TOKEN, and id-token
+    # lets npm sign a provenance statement for each package.
     permissions:
       contents: write
       pull-requests: write
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,12 +50,17 @@ jobs:
         with:
           commit-message: "chore(release): version packages"
           pr-title: "chore(release): version packages"
+      # Built apart from Publish, so no build tool sees NPM_TOKEN.
+      - name: Build what publishes
+        if: ${{ github.ref_name == 'production' }}
+        run: bun run turbo run build --filter='./packages/*' --filter=@seanningtatum/create-software-factory
       # With changesets still unversioned here it would open a version pull request into
       # production: promote.sh refuses to promote until the one into staging is merged.
       - name: Publish
         if: ${{ github.ref_name == 'production' }}
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          publish-script: bun run release
+          publish-script: bun run changeset publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type AppEnv, CloudflareEnv } from "#/app/env.ts";
 import { requiredSettings } from "#/gen/env.ts";
 import { readiness } from "./health.ts";
@@ -73,5 +73,19 @@ describe("readiness", () => {
 
   it("skips the database check in a project without one", async () => {
     expect(await check({ ...complete, APP_URL: APP })).toEqual({ ok: true, missing: [] });
+  });
+
+  it("pings the database once in five seconds, then again after", async () => {
+    const first = vi.fn(() => Promise.resolve({ 1: 1 }));
+    const db = { prepare: () => ({ first }) };
+    const env = { ...complete, APP_URL: APP, DB: db };
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    await check(env);
+    await check(env);
+    expect(first).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(1_006_000);
+    await check(env);
+    expect(first).toHaveBeenCalledTimes(2);
+    now.mockRestore();
   });
 });

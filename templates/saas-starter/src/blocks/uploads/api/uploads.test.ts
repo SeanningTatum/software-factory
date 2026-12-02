@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAX_FILES_PER_USER, PAGE_SIZE } from "../constants.ts";
 import { memoryBucket } from "./memory-bucket.ts";
 import { Uploads } from "./uploads.ts";
@@ -27,12 +27,45 @@ describe("Uploads", () => {
     expect(JSON.stringify(exit)).toContain("type_mismatch");
   });
 
-  it("refuses once the user is over the rate limit", async () => {
+  const formRequest = (file: File, body?: ReadableStream) => {
+    const form = new FormData();
+    form.set("file", file);
+    return body
+      ? new Request("http://x/api/uploads", {
+          method: "POST",
+          body,
+          headers: { "content-type": "multipart/form-data; boundary=x" },
+          duplex: "half",
+        } as RequestInit)
+      : new Request("http://x/api/uploads", { method: "POST", body: form });
+  };
+
+  it("refuses an over-limit user before reading the request body", async () => {
     const uploads = Uploads.make(memoryBucket().bucket, {
       limit: async () => ({ success: false }),
     });
-    expect(JSON.stringify(await Effect.runPromiseExit(uploads.upload("u1", png())))).toContain(
-      "RateLimited",
+    let pulled = false;
+    const body = new ReadableStream(
+      {
+        pull(controller) {
+          pulled = true;
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const exit = await Effect.runPromiseExit(uploads.receive("u1", formRequest(png(), body)));
+    expect(JSON.stringify(exit)).toContain("RateLimited");
+    expect(pulled).toBe(false);
+  });
+
+  it("reads and stores the form's file once the limit allows it", async () => {
+    const uploads = Uploads.make(memoryBucket().bucket, { limit: async () => ({ success: true }) });
+    const stored = await Effect.runPromise(uploads.receive("u1", formRequest(png())));
+    expect(stored.name).toBe("cat.png");
+    const noFile = new Request("http://x/api/uploads", { method: "POST", body: new FormData() });
+    expect(JSON.stringify(await Effect.runPromiseExit(uploads.receive("u1", noFile)))).toContain(
+      "missing file",
     );
   });
 
@@ -76,6 +109,18 @@ describe("Uploads", () => {
     expect(second.cursor).toBeUndefined();
   });
 
+  it.each(["a b", "x".repeat(1025), "../?", ""])(
+    "refuses the cursor %j with InvalidInput, without asking R2",
+    async (cursor) => {
+      const { bucket } = memoryBucket();
+      const list = vi.fn(bucket.list);
+      const uploads = Uploads.make({ ...bucket, list }, undefined);
+      const exit = await Effect.runPromiseExit(uploads.list("u1", cursor));
+      expect(JSON.stringify(exit)).toContain("InvalidInput");
+      expect(list).not.toHaveBeenCalled();
+    },
+  );
+
   it("names a file so that a later upload lists first", async () => {
     const uploads = Uploads.make(memoryBucket().bucket, undefined);
     const older = await Effect.runPromise(uploads.upload("u1", png()));
@@ -99,6 +144,8 @@ describe("Uploads", () => {
     const uploads = Uploads.make(memoryBucket().bucket, {
       limit: () => Promise.reject(new Error("limiter down")),
     });
-    expect((await Effect.runPromise(uploads.upload("u1", png()))).name).toBe("cat.png");
+    expect((await Effect.runPromise(uploads.receive("u1", formRequest(png())))).name).toBe(
+      "cat.png",
+    );
   });
 });

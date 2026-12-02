@@ -3,6 +3,7 @@ import { readBody } from "#/app/body.ts";
 import { CloudflareEnv } from "#/app/env.ts";
 import { InvalidInput } from "#/app/errors.ts";
 import { binding } from "#/blocks/shared/binding.ts";
+import { optedOutFrom, readConsent } from "#/blocks/shared/consent.ts";
 import { checkLimit, clientAddress, type Limiter } from "#/blocks/shared/rate-limit.ts";
 import { BrowserEvent } from "../events.ts";
 import { browserDistinctId } from "../lib/browser.ts";
@@ -22,6 +23,9 @@ export const ingestBrowserEvents = Effect.fn("Analytics.ingest")(function* (
 ) {
   const env = yield* CloudflareEnv;
   yield* checkLimit(binding<Limiter>(env, "EVENTS_LIMITER"), clientAddress(request.headers));
+  if (readConsent(request.headers.get("cookie")) !== "granted" || optedOutFrom(request.headers)) {
+    return;
+  }
   const body = yield* readBody(request, MAX_BYTES);
   const payload = yield* Schema.decodeUnknownEffect(Payload)(body).pipe(
     Effect.mapError((issue) => new InvalidInput({ issues: String(issue) })),

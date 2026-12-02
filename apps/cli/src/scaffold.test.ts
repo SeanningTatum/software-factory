@@ -1,11 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadManifests } from "@seanningtatum/software-factory-blocks";
 import { parse } from "jsonc-parser";
-import { add, remove } from "./commands.ts";
+import { add, deployInputs, remove } from "./commands.ts";
 import {
   blankSettings,
   hasTables,
@@ -389,6 +397,67 @@ describe("scaffold", () => {
     expect(after.length).toBeGreaterThan(before.size);
     expect(after.filter((id) => before.has(id)).length).toBe(before.size);
     expect(after.some((id) => /^[12]00\d$/.test(id))).toBe(false);
+  });
+
+  test("a multi-name add that fails midway still gives the blocks it added their own limiter ids", () => {
+    const dir = target();
+    scaffold({
+      templateDir: TEMPLATE,
+      harnessDir: undefined,
+      targetDir: dir,
+      name: "partial",
+      features: [],
+    });
+    // Not a feature (no feature.json), but in uploads' way: `uploads` fails after `auth` is in.
+    mkdirSync(join(dir, "src/blocks/uploads"), { recursive: true });
+    writeFileSync(join(dir, "src/blocks/uploads/keep.txt"), "mine\n");
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(() => add("auth", "uploads")).toThrow(/already exist/);
+    } finally {
+      process.chdir(cwd);
+    }
+    expect(existsSync(join(dir, "src/blocks/auth/feature.json"))).toBe(true);
+    expect([...namespaceIds(dir)].some((id) => /^[12]00\d$/.test(id))).toBe(false);
+  });
+
+  test("deploy inputs report the account as unset when wrangler isn't installed", async () => {
+    const dir = target();
+    scaffold({
+      templateDir: TEMPLATE,
+      harnessDir: undefined,
+      targetDir: dir,
+      name: "nopkg",
+      features: [],
+    });
+    const saved = process.env.CLOUDFLARE_ACCOUNT_ID;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    try {
+      const inputs = await deployInputs(dir, () => ({ ok: false, stdout: "", stderr: "" }), false);
+      expect(inputs?.variables.CLOUDFLARE_ACCOUNT_ID).toBeUndefined();
+    } finally {
+      if (saved !== undefined) process.env.CLOUDFLARE_ACCOUNT_ID = saved;
+    }
+  });
+
+  test("remove checks every name before removing any", () => {
+    const dir = target();
+    scaffold({
+      templateDir: TEMPLATE,
+      harnessDir: undefined,
+      targetDir: dir,
+      name: "rm",
+      features: ["kv"],
+    });
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(() => remove(["kv", "nope"], true)).toThrow(/Not an enabled feature: nope/);
+    } finally {
+      process.chdir(cwd);
+    }
+    expect(existsSync(join(dir, "src/blocks/kv/feature.json"))).toBe(true);
   });
 
   test("accepts the old block names d1 and r2", () => {

@@ -3,6 +3,11 @@
   "version": "0.3.0",
   "description": "Feature manifests and the generators that wire features into a software-factory project",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SeanningTatum/software-factory.git",
+    "directory": "packages/blocks"
+  },
   "type": "module",
   "files": [
     "dist",

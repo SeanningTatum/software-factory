@@ -45,8 +45,10 @@ export const vitalEvent = (metric: Metric, path: string): BrowserEvent => ({
   path,
 });
 
-export const reportWebVitals = async (path: () => string) => {
+export const reportWebVitals = async (path: () => string, granted: () => boolean) => {
   const { onCLS, onFCP, onINP, onLCP, onTTFB } = await import("web-vitals");
-  const send = (metric: Metric) => sendBrowserEvents([vitalEvent(metric, path())]);
+  const send = (metric: Metric) => {
+    if (granted()) sendBrowserEvents([vitalEvent(metric, path())]);
+  };
   for (const on of [onCLS, onFCP, onINP, onLCP, onTTFB]) on(send);
 };

@@ -1,12 +1,13 @@
 import { Context, DateTime, Effect, Layer } from "effect";
+import { readForm } from "#/app/body.ts";
 import { CloudflareEnv } from "#/app/env.ts";
-import { NotConfigured, NotFound, type RateLimited } from "#/app/errors.ts";
+import { InvalidInput, NotConfigured, NotFound, type RateLimited } from "#/app/errors.ts";
 import { binding } from "#/blocks/shared/binding.ts";
 import { outsideCall } from "#/blocks/shared/call.ts";
 import { checkLimit, type Limiter } from "#/blocks/shared/rate-limit.ts";
 import { MAX_FILES_PER_USER, PAGE_SIZE } from "../constants.ts";
 import { FileLimitReached, StorageError, UploadRejected } from "../errors.ts";
-import { type AllowedType, check, type Rejection } from "../lib/validate.ts";
+import { type AllowedType, check, MAX_BYTES, type Rejection } from "../lib/validate.ts";
 
 export interface StoredFile {
   readonly id: string;
@@ -51,6 +52,8 @@ export interface Bucket {
   }>;
 }
 const HEAD_BYTES = 16;
+const CURSOR_PATTERN = /^[\w+/=-]{1,1024}$/;
+const FORM_OVERHEAD = 16 * 1024;
 const NAME_MAX = 200;
 
 const prefixFor = (userId: string) => `users/${userId}/`;
@@ -60,17 +63,24 @@ const safeName = (name: string) => name.replace(/[^\w.\- ]+/g, "_").slice(0, NAM
 export class Uploads extends Context.Service<
   Uploads,
   {
+    readonly receive: (
+      userId: string,
+      request: Request,
+    ) => Effect.Effect<
+      StoredFile,
+      UploadRejected | FileLimitReached | StorageError | RateLimited | NotConfigured | InvalidInput
+    >;
     readonly upload: (
       userId: string,
       file: File,
     ) => Effect.Effect<
       StoredFile,
-      UploadRejected | FileLimitReached | StorageError | RateLimited | NotConfigured
+      UploadRejected | FileLimitReached | StorageError | NotConfigured
     >;
     readonly list: (
       userId: string,
       cursor?: string,
-    ) => Effect.Effect<FilePage, StorageError | NotConfigured>;
+    ) => Effect.Effect<FilePage, StorageError | NotConfigured | InvalidInput>;
     readonly download: (
       userId: string,
       id: string,
@@ -87,7 +97,6 @@ export class Uploads extends Context.Service<
     const reject = (reason: Rejection) => new UploadRejected({ reason });
 
     const upload = Effect.fn("Uploads.upload")(function* (userId: string, file: File) {
-      yield* checkLimit(limiter, userId);
       const early = check(file);
       if (early) return yield* reject(early);
       const held = yield* call("count", () =>
@@ -111,7 +120,17 @@ export class Uploads extends Context.Service<
       return { id, name, contentType: file.type as AllowedType, size: file.size, uploadedAt };
     });
 
+    const receive = Effect.fn("Uploads.receive")(function* (userId: string, request: Request) {
+      yield* checkLimit(limiter, userId);
+      const form = yield* readForm(request, MAX_BYTES + FORM_OVERHEAD);
+      const file = form.get("file");
+      if (!(file instanceof File)) return yield* new InvalidInput({ issues: "missing file" });
+      return yield* upload(userId, file);
+    });
+
     const list = Effect.fn("Uploads.list")(function* (userId: string, cursor?: string) {
+      if (cursor !== undefined && !CURSOR_PATTERN.test(cursor))
+        return yield* new InvalidInput({ issues: "bad cursor" });
       const prefix = prefixFor(userId);
       const page = yield* call("list", () =>
         bucket.list({
@@ -146,7 +165,7 @@ export class Uploads extends Context.Service<
     const remove = (userId: string, id: string) =>
       call("delete", () => bucket.delete(`${prefixFor(userId)}${id}`));
 
-    return Uploads.of({ upload, list, download, remove });
+    return Uploads.of({ receive, upload, list, download, remove });
   };
 
   static readonly layer = Layer.effect(
@@ -157,6 +176,7 @@ export class Uploads extends Context.Service<
       if (bucket) return Uploads.make(bucket, binding<Limiter>(env, "UPLOAD_LIMITER"));
       const missing = Effect.fail(new NotConfigured({ setting: "BUCKET (R2 binding)" }));
       return Uploads.of({
+        receive: () => missing,
         upload: () => missing,
         list: () => missing,
         download: () => missing,

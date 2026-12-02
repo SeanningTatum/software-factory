@@ -33,6 +33,7 @@ export const LIMITED_PATHS = [
 
 export const limitKey = (headers: Headers, path: string) => `${clientAddress(headers)}:${path}`;
 
+// shortcut: an attacker can spend a victim's per-email allowance and lock them out of sign-in, verify and reset; change when that is seen in use (owner's call: key by email plus address, or challenge).
 export const accountKey = (email: string) => `acct:${email.toLowerCase()}`;
 
 /** Its own count, so requests for codes can't spend the account's password sign-in limit. */

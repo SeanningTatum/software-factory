@@ -84,6 +84,11 @@ export const harnessStatus = (project: string): HarnessStatus => {
  * source commit.
  */
 export const syncHarness = (harness: string, project: string, force = false) => {
+  // Without this, a CLI build with no harness would write a lock that lists nothing.
+  if (!existsSync(harness))
+    throw new Error(
+      `This CLI ships no harness (nothing at ${harness}), so there is nothing to sync.`,
+    );
   const previous = readLock(project);
   const edited = force ? [] : harnessStatus(project).changed;
   const updated: Array<string> = [];

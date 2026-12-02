@@ -166,6 +166,35 @@ describe("lint", () => {
     ]);
   });
 
+  test("sees process through default and namespace imports and a const alias", () => {
+    const root = project({
+      "src/core/p.ts": [
+        'import proc from "node:process";',
+        'import * as p from "node:process";',
+        "const alias = process;",
+        "export const a = proc.env.B;",
+        "export const b = p.env.A;",
+        "export const c = alias.env.D;",
+        "export const d = proc.cwd();",
+      ].join("\n"),
+      "src/core/p.test.ts": "",
+    });
+    expect(lint(root).map((f) => `${f.rule}:${f.line}`)).toEqual([
+      "no-process-env:4",
+      "no-process-env:5",
+      "no-process-env:6",
+    ]);
+  });
+
+  test("sees a runner named by a string key", () => {
+    const root = project({
+      "src/core/r.ts":
+        'import { Effect } from "effect";\nexport const a = () => Effect["runPromise"](Effect.void);\nexport const b = "runPromise";',
+      "src/core/r.test.ts": "",
+    });
+    expect(lint(root).map((f) => `${f.rule}:${f.line}`)).toEqual(["no-run-effect:2"]);
+  });
+
   test("reports a yield inside another yield, in source and in tests, but not across a function", () => {
     const body = [
       'import { Effect } from "effect";',
@@ -306,6 +335,15 @@ describe("lint", () => {
     expect(found.map((f) => `${f.file}:${f.line}`)).toEqual([
       "src/blocks/x/components/button.tsx:2",
     ]);
+  });
+
+  test("reports an event interface beside a machine", () => {
+    const root = project({
+      "src/blocks/x/components/button.tsx":
+        'import { setup } from "xstate";\ninterface StartEvent { type: "START" }\ninterface Props { label: string }',
+    });
+    const found = lint(root).filter((f) => f.rule === "derived-machine-types");
+    expect(found.map((f) => f.line)).toEqual([2]);
   });
 
   test("reports commented-out code, TODOs, dividers and empty comments, not prose or directives", () => {

@@ -30,13 +30,24 @@ const run = async (headers: Record<string, string>, userId?: string, allow = tru
 
 describe("ingestBrowserEvents", () => {
   it("attributes a signed-in visitor's events to the user", async () =>
-    expect((await run({}, "user-1")).ids).toEqual(["user-1"]));
+    expect((await run({ cookie: "consent=granted" }, "user-1")).ids).toEqual(["user-1"]));
 
   it("attributes a signed-out visitor's events to their consented anonymous id", async () =>
     expect((await run({ cookie: `consent=granted; aid=${AID}` })).ids).toEqual([`anon:${AID}`]));
 
+  it.each([
+    ["no choice", {}],
+    ["denied", { cookie: "consent=denied" }],
+    ["granted but GPC", { cookie: "consent=granted", "sec-gpc": "1" }],
+    ["granted but DNT", { cookie: "consent=granted", dnt: "1" }],
+  ])("records nothing without consent (%s)", async (_name, headers) => {
+    const { exit, ids } = await run(headers, "user-1");
+    expect(exit._tag).toBe("Success");
+    expect(ids).toEqual([]);
+  });
+
   it("refuses an address over the limit and records nothing", async () => {
-    const { exit, ids } = await run({}, undefined, false);
+    const { exit, ids } = await run({ cookie: "consent=granted" }, undefined, false);
     expect(JSON.stringify(exit)).toContain("RateLimited");
     expect(ids).toEqual([]);
   });

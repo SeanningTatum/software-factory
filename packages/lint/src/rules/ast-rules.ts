@@ -55,36 +55,68 @@ export const noRunEffect: Rule = {
   description:
     "Only edges run effects: server functions go through runEffect, the worker through the request runtime.",
   check: ({ source }) =>
-    collect(source, (n) =>
-      ts.isIdentifier(n) && RUNNERS.test(n.text)
+    collect(source, (n) => {
+      // `Effect["runPromise"]`: the name is a string, not an identifier.
+      const named =
+        ts.isIdentifier(n) ||
+        (ts.isStringLiteralLike(n) &&
+          ts.isElementAccessExpression(n.parent) &&
+          n.parent.argumentExpression === n);
+      return named && RUNNERS.test(n.text)
         ? `${n.text} outside an edge; return the Effect and let the edge run it`
-        : undefined,
-    ),
+        : undefined;
+    }),
 };
 
-/** `process` or `globalThis.process`. */
-const isProcess = (e: ts.Expression): boolean =>
-  (ts.isIdentifier(e) && e.text === "process") ||
+/** `process` or `globalThis.process`, or a name bound to it (see `processNames`). */
+const isProcess = (e: ts.Expression, names: ReadonlySet<string>): boolean =>
+  (ts.isIdentifier(e) && (e.text === "process" || names.has(e.text))) ||
   (ts.isPropertyAccessExpression(e) &&
     e.name.text === "process" &&
     ts.isIdentifier(e.expression) &&
     e.expression.text === "globalThis");
 
+const isProcessModule = (n: ts.ImportDeclaration) =>
+  ts.isStringLiteral(n.moduleSpecifier) && /^(node:)?process$/.test(n.moduleSpecifier.text);
+
+/**
+ * The names a file gives process: `import proc from "node:process"`, `import * as p from ...`,
+ * `const alias = process`.
+ * shortcut: by name across the file, not by scope or order; a shadowing name is a false positive.
+ */
+const processNames = (source: ts.SourceFile): Set<string> => {
+  const names = new Set<string>();
+  visit(source, (n) => {
+    if (ts.isImportDeclaration(n) && isProcessModule(n)) {
+      const { name, namedBindings } = n.importClause ?? {};
+      if (name) names.add(name.text);
+      if (namedBindings && ts.isNamespaceImport(namedBindings)) names.add(namedBindings.name.text);
+    } else if (
+      ts.isVariableDeclaration(n) &&
+      ts.isIdentifier(n.name) &&
+      n.initializer &&
+      isProcess(n.initializer, names)
+    )
+      names.add(n.name.text);
+  });
+  return names;
+};
+
 /** Whether a node reads `env` off process: `.env`, `?.env`, `["env"]`, `{ env } = process`, or `import { env } from "node:process"`. */
-const readsProcessEnv = (n: ts.Node): boolean => {
-  if (ts.isPropertyAccessExpression(n)) return n.name.text === "env" && isProcess(n.expression);
+const readsProcessEnv = (n: ts.Node, names: ReadonlySet<string>): boolean => {
+  if (ts.isPropertyAccessExpression(n))
+    return n.name.text === "env" && isProcess(n.expression, names);
   if (ts.isElementAccessExpression(n)) {
     const key = n.argumentExpression;
-    return ts.isStringLiteralLike(key) && key.text === "env" && isProcess(n.expression);
+    return ts.isStringLiteralLike(key) && key.text === "env" && isProcess(n.expression, names);
   }
   if (ts.isVariableDeclaration(n) && n.initializer && ts.isObjectBindingPattern(n.name)) {
-    const names = n.name.elements.map((el) => (el.propertyName ?? el.name).getText());
-    return names.includes("env") && isProcess(n.initializer);
+    const bound = n.name.elements.map((el) => (el.propertyName ?? el.name).getText());
+    return bound.includes("env") && isProcess(n.initializer, names);
   }
-  if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier)) {
+  if (ts.isImportDeclaration(n) && isProcessModule(n)) {
     const bindings = n.importClause?.namedBindings;
     return (
-      /^(node:)?process$/.test(n.moduleSpecifier.text) &&
       bindings !== undefined &&
       ts.isNamedImports(bindings) &&
       bindings.elements.some((el) => (el.propertyName ?? el.name).text === "env")
@@ -96,12 +128,14 @@ const readsProcessEnv = (n: ts.Node): boolean => {
 export const noProcessEnv: Rule = {
   id: "no-process-env",
   description: "Workers have no process.env; read settings from the CloudflareEnv service.",
-  check: ({ source }) =>
-    collect(source, (n) =>
-      readsProcessEnv(n)
+  check: ({ source }) => {
+    const names = processNames(source);
+    return collect(source, (n) =>
+      readsProcessEnv(n, names)
         ? "read settings from the CloudflareEnv service, not process.env"
         : undefined,
-    ),
+    );
+  },
 };
 
 const isSpanned = (node: ts.Node): boolean => {
@@ -303,9 +337,9 @@ const importsMachine = (source: ts.SourceFile) =>
       /^(xstate|@xstate\/react)$|\.machine(\.ts)?$/.test(s.moduleSpecifier.text),
   );
 
-/** `{ type: "START"; ... }` written as a type: an event shape. */
+/** `{ type: "START"; ... }` written as a type literal or an interface: an event shape. */
 const isEventType = (n: ts.Node) =>
-  ts.isTypeLiteralNode(n) &&
+  (ts.isTypeLiteralNode(n) || ts.isInterfaceDeclaration(n)) &&
   n.members.some(
     (m) =>
       ts.isPropertySignature(m) &&

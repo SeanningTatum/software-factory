@@ -26,6 +26,18 @@ describe("KeyValue", () => {
     expect(store.get("prefs:u1")?.ttl).toBe(60);
   });
 
+  it("expires a value set with a TTL of 0 after the shortest TTL, not never", async () => {
+    const { kv, store } = memoryNamespace();
+    await run(
+      Effect.gen(function* () {
+        const keyValue = yield* KeyValue;
+        yield* keyValue.set("prefs:u1", Prefs, { theme: "dark" }, 0);
+      }),
+      kv,
+    );
+    expect(store.get("prefs:u1")?.ttl).toBe(60);
+  });
+
   it("treats a value that no longer matches the schema as missing", async () => {
     const { kv } = memoryNamespace();
     await kv.put("prefs:u1", '{"theme":"blue"}');

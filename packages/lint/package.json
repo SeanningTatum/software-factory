@@ -3,6 +3,11 @@
   "version": "0.4.0",
   "description": "House lint rules for software-factory projects: Effect rules, the test map and the state machine gate",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SeanningTatum/software-factory.git",
+    "directory": "packages/lint"
+  },
   "type": "module",
   "files": [
     "dist",
