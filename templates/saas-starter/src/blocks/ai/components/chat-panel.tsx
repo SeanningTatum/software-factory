@@ -1,33 +1,15 @@
 import { useMachine } from "@xstate/react";
 import { type FormEvent, useId } from "react";
-import { fromCallback } from "xstate";
 import { Button } from "#/blocks/ui/components/button.tsx";
 import { Input } from "#/blocks/ui/components/input.tsx";
 import { Label } from "#/blocks/ui/components/label.tsx";
 import { useHydrated } from "#/blocks/ui/components/use-hydrated.ts";
 import { MAX_MESSAGE_CHARS } from "../constants.ts";
-import { ask } from "../lib/ask-client.ts";
-import type { ChatMessage } from "../lib/chat.ts";
 import { describeStats } from "../lib/stream.ts";
-import { type AskEvent, chatMachine } from "./chat.machine.ts";
+import { asking } from "./asking.ts";
+import { chatMachine } from "./chat.machine.ts";
 
 const speaker = { user: "You", assistant: "AI" } as const;
-
-const asking = fromCallback<AskEvent, ReadonlyArray<ChatMessage>>(({ sendBack, input }) => {
-  const abort = new AbortController();
-  const fail = (message: string) => sendBack({ type: "FAIL", message });
-  ask(
-    input,
-    (heard) => {
-      if ("text" in heard) sendBack({ type: "DELTA", text: heard.text });
-      else if ("thinking" in heard) sendBack({ type: "THINK", text: heard.thinking });
-      else if ("stats" in heard) sendBack({ type: "DONE", stats: heard.stats });
-      else fail(heard.failure);
-    },
-    abort.signal,
-  ).catch(() => abort.signal.aborted || fail("The model didn't answer."));
-  return () => abort.abort();
-});
 
 export function ChatPanel() {
   const id = useId();
