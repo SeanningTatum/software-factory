@@ -4,7 +4,11 @@
   "description": "Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page.",
   "requires": ["auth"],
   "bindings": [
-    { "type": "ai", "binding": "AI" },
+    {
+      "type": "ai",
+      "binding": "AI",
+      "gateway": { "name": "{project}{suffix}", "var": "AI_GATEWAY_ID" }
+    },
     {
       "type": "ratelimit",
       "binding": "AI_LIMITER",
@@ -22,9 +26,9 @@
       "help": "https://developers.cloudflare.com/workers-ai/models/"
     },
     "AI_GATEWAY_ID": {
-      "description": "The AI Gateway every model call goes through. Cloudflare creates the one named default on the first call",
+      "description": "The AI Gateway every model call goes through. `bun run setup` creates one for each environment and writes its id here when CLOUDFLARE_API_TOKEN has AI Gateway Edit; left empty, calls use the gateway named default, which Cloudflare creates on the first call",
       "required": false,
-      "default": "default",
+      "default": "",
       "help": "https://developers.cloudflare.com/ai-gateway/"
     }
   }

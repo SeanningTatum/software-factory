@@ -41,7 +41,7 @@
         "TURNSTILE_SITE_KEY": "",
         "EMAIL_FROM": "",
         "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
-        "AI_GATEWAY_ID": "default"
+        "AI_GATEWAY_ID": ""
       },
       "d1_databases": [
         {
@@ -133,7 +133,7 @@
     "TURNSTILE_SITE_KEY": "",
     "EMAIL_FROM": "",
     "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
-    "AI_GATEWAY_ID": "default"
+    "AI_GATEWAY_ID": ""
   },
   "d1_databases": [
     {
