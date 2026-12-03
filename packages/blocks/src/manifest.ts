@@ -57,6 +57,8 @@ const SendEmailBinding = Schema.Struct({
 const AiBinding = Schema.Struct({
   type: Schema.Literal("ai"),
   binding: Schema.String,
+  /** An AI Gateway `setup` creates under `name`, whose id it records in the var named `var`. */
+  gateway: Schema.optionalKey(Schema.Struct({ name: Schema.String, var: Schema.String })),
 });
 
 export const Binding = Schema.Union([

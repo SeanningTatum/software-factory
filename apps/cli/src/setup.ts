@@ -231,6 +231,76 @@ const createR2 = (wrangler: Wrangler, name: string) => {
   }
 };
 
+const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
+
+/** Wrangler's own token, never logged. Undefined when it holds a key and email, not a token. */
+const apiToken = (wrangler: Wrangler): string | undefined => {
+  const auth = wrangler(["auth", "token", "--json"]);
+  if (!auth.ok) return undefined;
+  try {
+    return (JSON.parse(auth.stdout) as { token?: string }).token;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Creates an AI Gateway through Cloudflare's API, since wrangler has no command for one. Its
+ * settings match the gateway Cloudflare makes by itself: logs on, no cache, no rate limit, and
+ * only the account's own calls let in. Returns whether the gateway is there: `wrangler login` has
+ * no scope for AI Gateway, so without an API token that may edit it Cloudflare refuses.
+ */
+const createGateway = async (wrangler: Wrangler, fetcher: typeof fetch, id: string) => {
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? accountId(wrangler);
+  const token = apiToken(wrangler);
+  if (!account || !token) return false;
+  const created = await fetcher(`${CLOUDFLARE_API}/accounts/${account}/ai-gateway/gateways`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      id,
+      authentication: true,
+      collect_logs: true,
+      cache_ttl: 0,
+      cache_invalidate_on_update: false,
+      rate_limiting_interval: 0,
+      rate_limiting_limit: 0,
+      rate_limiting_technique: "fixed",
+    }),
+  });
+  if (created.ok) return true;
+  if (created.status === 401 || created.status === 403) return false;
+  const said = await created.text();
+  if (!EXISTS.test(said))
+    throw new SetupError(`Creating the AI Gateway ${id} failed (${created.status}):\n${said}`);
+  return true;
+};
+
+/** Creates the binding's gateway and records its id; an id already set or passed is kept. */
+const provisionGateway = async (
+  text: string,
+  binding: Binding,
+  env: EnvName,
+  project: string,
+  wrangler: Wrangler,
+  options: ProvisionOptions,
+): Promise<string> => {
+  if (binding.type !== "ai" || !binding.gateway) return text;
+  const key = binding.gateway.var;
+  const current = varsFor(text, env)[key];
+  const id =
+    options.vars[key] ??
+    (isBlank(current) ? resourceName(binding.gateway.name, project, env) : String(current));
+  if (await createGateway(wrangler, options.fetch ?? fetch, id)) {
+    options.log(`AI Gateway ${id} (${env}): ready`);
+    return withVars(text, env, { [key]: id });
+  }
+  options.log(
+    `AI Gateway ${id} (${env}): not created. \`wrangler login\` can't create one; run setup again with CLOUDFLARE_API_TOKEN set to a token that has AI Gateway Edit. Until then calls go through the gateway named default.`,
+  );
+  return text;
+};
+
 export interface ProvisionOptions {
   readonly envs: ReadonlyArray<EnvName>;
   /** Var values to write into wrangler.jsonc, from `--var KEY=value`. */
@@ -241,6 +311,8 @@ export interface ProvisionOptions {
    */
   readonly secretValue: (key: string, env: EnvName, isSet: boolean) => Promise<string | undefined>;
   readonly log: (line: string) => void;
+  /** Cloudflare's API, for what wrangler has no command for. Tests pass their own. */
+  readonly fetch?: typeof fetch;
 }
 
 /** Creates one binding's resource when it is missing, and returns wrangler.jsonc with its id. */
@@ -356,6 +428,7 @@ export const provision = async (root: string, wrangler: Wrangler, options: Provi
   for (const env of options.envs) {
     for (const binding of manifests.flatMap((m) => m.bindings ?? [])) {
       text = provisionBinding(text, binding, env, project, wrangler, options.log);
+      text = await provisionGateway(text, binding, env, project, wrangler, options);
     }
     text = withVars(text, env, options.vars);
     writeFileSync(join(root, WRANGLER_FILE), text);

@@ -169,6 +169,71 @@ describe("provision", () => {
   });
 });
 
+describe("provision with ai", () => {
+  const loggedIn =
+    (calls: Array<ReadonlyArray<string>>): Wrangler =>
+    (args) => {
+      calls.push(args);
+      if (args[0] === "whoami")
+        return { ok: true, stdout: JSON.stringify({ accounts: [{ id: "acct" }] }), stderr: "" };
+      if (args[0] === "auth")
+        return {
+          ok: true,
+          stdout: JSON.stringify({ type: "oauth", token: "tok-123" }),
+          stderr: "",
+        };
+      return fakeWrangler().wrangler(args);
+    };
+  const run = async (dir: string, respond: () => Response, vars: Record<string, string> = {}) => {
+    const sent: Array<{ url: string; id: string; auth: string | null }> = [];
+    const logged: Array<string> = [];
+    await provision(dir, loggedIn([]), {
+      envs: ["production", "staging"],
+      vars,
+      secretValue: async () => undefined,
+      log: (line) => logged.push(line),
+      fetch: (async (url: string, init: RequestInit) => {
+        const headers = new Headers(init.headers);
+        sent.push({
+          url,
+          id: (JSON.parse(String(init.body)) as { id: string }).id,
+          auth: headers.get("authorization"),
+        });
+        return respond();
+      }) as unknown as typeof fetch,
+    });
+    return { sent, logged, json: parse(readFileSync(join(dir, "wrangler.jsonc"), "utf8")) };
+  };
+
+  test("creates a gateway for each environment and records its id, with the token in a header only", async () => {
+    const { sent, logged, json } = await run(project(["ai"]), () => Response.json({}));
+    expect(sent.map((s) => s.id)).toEqual(["saas-starter", "saas-starter-staging"]);
+    expect(sent[0]?.url).toBe(
+      "https://api.cloudflare.com/client/v4/accounts/acct/ai-gateway/gateways",
+    );
+    expect(sent[0]?.auth).toBe("Bearer tok-123");
+    expect(json.vars.AI_GATEWAY_ID).toBe("saas-starter");
+    expect(json.env.staging.vars.AI_GATEWAY_ID).toBe("saas-starter-staging");
+    expect(logged.join(" ")).not.toContain("tok-123");
+  });
+
+  test("leaves the id empty and says why when the login may not create a gateway", async () => {
+    const denied = () => new Response("Authentication error", { status: 403 });
+    const { logged, json } = await run(project(["ai"]), denied);
+    expect(json.vars.AI_GATEWAY_ID).toBe("");
+    expect(logged.join(" ")).toContain("CLOUDFLARE_API_TOKEN");
+  });
+
+  test("takes a gateway that is already there, keeps an id that was passed, and stops on any other failure", async () => {
+    const exists = () => new Response("A gateway with that id already exists", { status: 409 });
+    const { sent, json } = await run(project(["ai"]), exists, { AI_GATEWAY_ID: "shared" });
+    expect(sent.map((s) => s.id)).toEqual(["shared", "shared"]);
+    expect(json.vars.AI_GATEWAY_ID).toBe("shared");
+    const broken = () => new Response("Internal error", { status: 500 });
+    expect(run(project(["ai"]), broken)).rejects.toThrow(SetupError);
+  });
+});
+
 describe("provision on a second run", () => {
   const options = {
     envs: ["production", "staging"] as const,
