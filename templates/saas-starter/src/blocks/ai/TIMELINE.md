@@ -12,13 +12,34 @@ Workers AI behind an Effect Ai service, with every call sent through an AI Gatew
 - Vars: `AI_GATEWAY_ID`, `AI_MODEL`
 - Secrets: none
 - Also owns: none
-- Feeds: `src/gen/layers.ts`, `src/gen/errors.ts`, `src/gen/events.ts`, `src/gen/routes.ts`
-- Routes: `/api/ai/chat`
+- Feeds: `src/gen/layers.ts`, `src/gen/errors.ts`, `src/gen/events.ts`, `src/gen/nav.ts`, `src/gen/routes.ts`
+- Routes: `/api/ai/chat`, `/chat`
 - Services: `Ai`
 - Errors: `AiError`
 - Events: `ai_replied`
-- Machines: none
+- Machines: `components/chat.machine.ts`. Diagrams under Machines, from `bun run machines:print`.
 <!-- generated:end -->
+
+<!-- machines:start -->
+
+## Machines
+
+Written by `bun run machines:print`. `bun run test` fails when a diagram is out of date.
+
+### chat
+
+Source: `src/blocks/ai/components/chat.machine.ts`
+
+```mermaid
+stateDiagram-v2
+  [*] --> idle
+  idle --> sending : SEND
+  sending --> idle : done: 0.chat.sending
+  sending --> failed : error: 0.chat.sending
+  failed --> sending : RETRY
+```
+
+<!-- machines:end -->
 
 ## Decisions
 
