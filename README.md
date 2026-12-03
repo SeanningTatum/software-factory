@@ -117,6 +117,7 @@ way down.
 │  ◻ Billing
 │  ◻ Email (Transactional email through Cloudflare Email Service…)
 │  ◻ R2 uploads
+│  ◻ AI
 │  ◻ Workflows
 │  ↑/↓ to navigate • Space: select • Enter: confirm
 └
@@ -202,6 +203,7 @@ analytics, and logging with error reports. You choose the rest:
 | `auth`       | Email and password sign-in with Better Auth, sessions, and rate limits.    | `db`        |
 | `billing`    | Stripe subscriptions: checkout, the customer portal and webhooks.          | `auth`      |
 | `uploads`    | Per-user file uploads to R2, checked for size and type, with a rate limit. | `auth`      |
+| `ai`         | Workers AI through an AI Gateway, with a rate-limited sample chat page.    | `auth`      |
 | `email`      | Transactional email through Cloudflare Email Service, with no API key.     |             |
 | `kv`         | A Workers KV store behind a typed service, with a read-through cache.      |             |
 | `workflows`  | The pieces a durable Cloudflare Workflow is built from.                    |             |

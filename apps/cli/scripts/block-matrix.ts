@@ -40,9 +40,10 @@ const combos: Record<string, ReadonlyArray<string>> = {
   workflows: ["workflows"],
   onboarding: ["onboarding"],
   uploads: ["uploads"],
+  ai: ["ai"],
   email: ["email"],
   "auth-email": ["auth", "email"],
-  all: ["db", "auth", "billing", "kv", "workflows", "onboarding", "uploads", "email"],
+  all: ["db", "auth", "billing", "kv", "workflows", "onboarding", "uploads", "ai", "email"],
 };
 
 /**
@@ -50,6 +51,7 @@ const combos: Record<string, ReadonlyArray<string>> = {
  * `auth-email` and `email-templates` are auto: they leave with `email` and come back with it.
  */
 const REMOVAL_ORDER = [
+  "ai",
   "uploads",
   "billing",
   "onboarding",

@@ -1,0 +1,38 @@
+---
+title: AI
+description: "Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page."
+---
+
+## Add it
+
+```bash
+create-software-factory add ai
+```
+
+It needs [`auth`](/docs/blocks/auth), which `add` installs with it.
+
+## What you get
+
+- An `Ai` service over the Workers AI binding. `ai.chat(messages)` returns the model's reply.
+- `POST /api/ai/chat` for signed-in users, limited to 20 calls a minute each.
+- `/chat`, a sample page built from `ChatPanel` and a tested state machine.
+
+## Settings
+
+| Name | What it is | Default |
+| --- | --- | --- |
+| `AI_MODEL` | A Workers AI text model id, or `echo` to answer without a model. | `@cf/google/gemma-4-26b-a4b-it` |
+| `AI_GATEWAY_ID` | The AI Gateway every call goes through. | `default` |
+
+Cloudflare creates the gateway named `default` on the first call, so there is nothing to set up.
+Open AI Gateway in the Cloudflare dashboard to read its logs or turn on caching and spend limits.
+
+## Run it locally
+
+Workers AI has no local stand-in: a call needs a Cloudflare login and bills your account. So
+`.dev.vars` starts with `AI_MODEL=echo`, which repeats your message back. To talk to a real model,
+set `AI_MODEL` in `.dev.vars` to a model id, then:
+
+```bash
+bun run dev:remote
+```

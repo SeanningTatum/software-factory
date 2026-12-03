@@ -10,6 +10,7 @@
     "auth-email",
     "billing",
     "uploads",
+    "ai",
     "workflows",
     "observability",
     "analytics",
