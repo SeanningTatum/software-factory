@@ -34,6 +34,12 @@ bun run deploy:staging               # by hand
 bun run deploy
 ```
 
+With `ai`, setup gives each environment an AI Gateway of its own, but `wrangler login` may not
+create one. Make an API token (My Profile → API Tokens) from the "Edit Cloudflare Workers"
+template, add Account → AI Gateway → Edit, and with `db` Account → D1 → Edit, then run
+`CLOUDFLARE_API_TOKEN=… bun run setup`. Without the token setup says so and moves on, and calls go
+through the gateway named `default`, which Cloudflare creates on the first call.
+
 <!-- github:start -->
 
 Two branches deploy. `staging` is the default branch, and a push to it deploys staging.
