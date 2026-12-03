@@ -1,15 +1,34 @@
-import { assign, fromPromise, setup } from "xstate";
+import { assign, fromCallback, setup } from "xstate";
 import { MAX_MESSAGE_CHARS, MAX_MESSAGES } from "../constants.ts";
 import type { ChatMessage } from "../lib/chat.ts";
+import type { ReplyStats } from "../lib/stream.ts";
+
+export interface Turn extends ChatMessage {
+  readonly stats?: ReplyStats;
+  readonly thinking?: string;
+}
+
+export type AskEvent =
+  | { type: "DELTA"; text: string }
+  | { type: "THINK"; text: string }
+  | { type: "DONE"; stats: ReplyStats }
+  | { type: "FAIL"; message: string };
+
+const NO_ANSWER = "The model didn't answer.";
 
 export const chatMachine = setup({
   types: {
-    context: {} as { messages: ReadonlyArray<ChatMessage>; error: string | undefined },
-    events: {} as { type: "SEND"; text: string } | { type: "RETRY" },
+    context: {} as {
+      messages: ReadonlyArray<Turn>;
+      partial: string;
+      thinking: string;
+      error: string | undefined;
+    },
+    events: {} as { type: "SEND"; text: string } | { type: "RETRY" } | AskEvent,
   },
   actors: {
-    ask: fromPromise<string, ReadonlyArray<ChatMessage>>(() =>
-      Promise.reject(new Error("ask was not provided")),
+    ask: fromCallback<AskEvent, ReadonlyArray<ChatMessage>>(({ sendBack }) =>
+      sendBack({ type: "FAIL", message: "ask was not provided" }),
     ),
   },
   guards: {
@@ -17,10 +36,11 @@ export const chatMachine = setup({
       event.type === "SEND" &&
       event.text.trim() !== "" &&
       event.text.trim().length <= MAX_MESSAGE_CHARS,
+    answered: ({ context }) => context.partial.trim() !== "",
   },
 }).createMachine({
   id: "chat",
-  context: { messages: [], error: undefined },
+  context: { messages: [], partial: "", thinking: "", error: undefined },
   initial: "idle",
   states: {
     idle: {
@@ -40,22 +60,39 @@ export const chatMachine = setup({
     sending: {
       invoke: {
         src: "ask",
-        input: ({ context }) => context.messages.slice(-MAX_MESSAGES),
-        onDone: {
-          target: "idle",
-          actions: assign({
-            messages: ({ context, event }) => [
-              ...context.messages,
-              { role: "assistant" as const, content: event.output },
-            ],
-          }),
+        input: ({ context }) =>
+          context.messages.slice(-MAX_MESSAGES).map(({ role, content }) => ({ role, content })),
+      },
+      on: {
+        DELTA: {
+          actions: assign({ partial: ({ context, event }) => context.partial + event.text }),
         },
-        onError: {
+        THINK: {
+          actions: assign({ thinking: ({ context, event }) => context.thinking + event.text }),
+        },
+        DONE: [
+          {
+            guard: "answered",
+            target: "idle",
+            actions: assign({
+              messages: ({ context, event }) => [
+                ...context.messages,
+                {
+                  role: "assistant" as const,
+                  content: context.partial,
+                  stats: event.stats,
+                  ...(context.thinking ? { thinking: context.thinking } : {}),
+                },
+              ],
+              partial: "",
+              thinking: "",
+            }),
+          },
+          { target: "failed", actions: assign({ error: NO_ANSWER, partial: "", thinking: "" }) },
+        ],
+        FAIL: {
           target: "failed",
-          actions: assign({
-            error: ({ event }) =>
-              event.error instanceof Error ? event.error.message : "The model didn't answer.",
-          }),
+          actions: assign({ error: ({ event }) => event.message, partial: "", thinking: "" }),
         },
       },
     },

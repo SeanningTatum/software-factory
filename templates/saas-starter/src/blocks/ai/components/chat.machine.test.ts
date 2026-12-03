@@ -1,61 +1,92 @@
 import { describe, expect, it } from "vitest";
-import { createActor, fromPromise, waitFor } from "xstate";
+import { createActor, fromCallback } from "xstate";
 import { MAX_MESSAGE_CHARS, MAX_MESSAGES } from "../constants.ts";
 import type { ChatMessage } from "../lib/chat.ts";
-import { chatMachine } from "./chat.machine.ts";
+import { type AskEvent, chatMachine } from "./chat.machine.ts";
 
-const start = (ask: (messages: ReadonlyArray<ChatMessage>) => Promise<string>) =>
+const stats = { model: "m", inputTokens: 3, outputTokens: 2, firstMs: 10, totalMs: 20 };
+
+const start = (script: (messages: ReadonlyArray<ChatMessage>) => ReadonlyArray<AskEvent>) =>
   createActor(
     chatMachine.provide({
       actors: {
-        ask: fromPromise<string, ReadonlyArray<ChatMessage>>(({ input }) => ask(input)),
+        ask: fromCallback<AskEvent, ReadonlyArray<ChatMessage>>(({ sendBack, input }) => {
+          for (const event of script(input)) sendBack(event);
+        }),
       },
     }),
   ).start();
 
+const answer = (text: string): ReadonlyArray<AskEvent> => [
+  { type: "DELTA", text: text.slice(0, 1) },
+  { type: "DELTA", text: text.slice(1) },
+  { type: "DONE", stats },
+];
+
 describe("chat machine", () => {
-  it("adds the user's turn, then the model's", async () => {
-    const actor = start(async (messages) => `re: ${messages.at(-1)?.content}`);
+  it("adds the user's turn, then joins the streamed pieces into the model's", () => {
+    const actor = start((messages) => answer(`re: ${messages.at(-1)?.content}`));
     actor.send({ type: "SEND", text: "  hello  " });
-    await waitFor(actor, (s) => s.matches("idle") && s.context.messages.length === 2);
+    expect(actor.getSnapshot().value).toBe("idle");
     expect(actor.getSnapshot().context.messages).toEqual([
       { role: "user", content: "hello" },
-      { role: "assistant", content: "re: hello" },
+      { role: "assistant", content: "re: hello", stats },
     ]);
   });
 
+  it("shows the words so far while the model is still answering", () => {
+    const actor = start(() => [{ type: "DELTA", text: "so far" }]);
+    actor.send({ type: "SEND", text: "hi" });
+    expect(actor.getSnapshot().value).toBe("sending");
+    expect(actor.getSnapshot().context.partial).toBe("so far");
+  });
+
+  it("keeps the model's reasoning apart from its answer", () => {
+    const actor = start(() => [{ type: "THINK", text: "let me see" }, ...answer("ok")]);
+    actor.send({ type: "SEND", text: "hi" });
+    expect(actor.getSnapshot().context.messages.at(-1)).toMatchObject({
+      content: "ok",
+      thinking: "let me see",
+    });
+    expect(actor.getSnapshot().context.thinking).toBe("");
+  });
+
   it("ignores an empty or oversized message", () => {
-    const actor = start(async () => "never");
+    const actor = start(() => answer("never"));
     actor.send({ type: "SEND", text: "   " });
     actor.send({ type: "SEND", text: "x".repeat(MAX_MESSAGE_CHARS + 1) });
     expect(actor.getSnapshot().value).toBe("idle");
     expect(actor.getSnapshot().context.messages).toEqual([]);
   });
 
-  it("keeps the turn after a failure and retries it", async () => {
+  it("keeps the turn after a failure and retries it", () => {
     let calls = 0;
-    const actor = start(async () => {
+    const actor = start(() => {
       calls += 1;
-      return calls === 1 ? Promise.reject(new Error("Too many requests.")) : "ok";
+      return calls === 1 ? [{ type: "FAIL", message: "Too many requests." }] : answer("ok");
     });
     actor.send({ type: "SEND", text: "hi" });
-    await waitFor(actor, (s) => s.matches("failed"));
+    expect(actor.getSnapshot().value).toBe("failed");
     expect(actor.getSnapshot().context.error).toBe("Too many requests.");
     actor.send({ type: "RETRY" });
-    await waitFor(actor, (s) => s.matches("idle"));
     expect(actor.getSnapshot().context.messages.map((m) => m.content)).toEqual(["hi", "ok"]);
   });
 
-  it("sends only the newest turns the server accepts", async () => {
-    let sent = 0;
-    const actor = start(async (messages) => {
-      sent = messages.length;
-      return "ok";
+  it("fails when the stream ends with no words", () => {
+    const actor = start(() => [{ type: "DONE", stats }]);
+    actor.send({ type: "SEND", text: "hi" });
+    expect(actor.getSnapshot().value).toBe("failed");
+  });
+
+  it("sends only the newest turns the server accepts, without their stats", () => {
+    let sent: ReadonlyArray<ChatMessage> = [];
+    const actor = start((messages) => {
+      sent = messages;
+      return answer("ok");
     });
-    for (let turn = 0; turn < MAX_MESSAGES; turn++) {
+    for (let turn = 0; turn < MAX_MESSAGES; turn++)
       actor.send({ type: "SEND", text: `turn ${turn}` });
-      await waitFor(actor, (s) => s.matches("idle"));
-    }
-    expect(sent).toBe(MAX_MESSAGES);
+    expect(sent).toHaveLength(MAX_MESSAGES);
+    expect(sent.every((message) => !("stats" in message))).toBe(true);
   });
 });

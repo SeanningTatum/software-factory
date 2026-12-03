@@ -5,4 +5,4 @@ export const DEFAULT_GATEWAY = "default";
 export const SYSTEM_PROMPT = "You are a helpful assistant. Answer briefly.";
 export const MAX_MESSAGES = 40;
 export const MAX_MESSAGE_CHARS = 4000;
-export const MAX_REPLY_TOKENS = 512;
+export const MAX_REPLY_TOKENS = 2048;

@@ -16,6 +16,7 @@ import {
 } from "../constants.ts";
 import { AiError } from "../errors.ts";
 import { type ChatMessage, ChatRequest, replyText } from "../lib/chat.ts";
+import { encodeEvents, normalize } from "../lib/stream.ts";
 
 export interface Model {
   run(
@@ -23,6 +24,7 @@ export interface Model {
     input: {
       messages: ReadonlyArray<{ role: string; content: string }>;
       max_tokens: number;
+      stream?: boolean;
     },
     options: { gateway: { id: string } },
   ): Promise<unknown>;
@@ -46,10 +48,16 @@ export class Ai extends Context.Service<
     readonly chat: (
       messages: ReadonlyArray<ChatMessage>,
     ) => Effect.Effect<Reply, AiError | NotConfigured>;
+    readonly stream: (
+      messages: ReadonlyArray<ChatMessage>,
+    ) => Effect.Effect<ReadableStream<Uint8Array>, AiError | NotConfigured>;
     readonly receive: (
       userId: string,
       request: Request,
-    ) => Effect.Effect<Reply, AiError | NotConfigured | RateLimited | InvalidInput>;
+    ) => Effect.Effect<
+      ReadableStream<Uint8Array>,
+      AiError | NotConfigured | RateLimited | InvalidInput
+    >;
   }
 >()("app/features/ai/Ai") {
   static readonly make = (
@@ -57,11 +65,15 @@ export class Ai extends Context.Service<
     settings: AiSettings,
     limiter: Limiter | undefined,
   ) => {
-    const chat = Effect.fn("Ai.chat")(function* (messages: ReadonlyArray<ChatMessage>) {
-      if (settings.model === ECHO_MODEL)
-        return { reply: `You said: ${messages.at(-1)?.content ?? ""}`, model: ECHO_MODEL };
+    const echo = (messages: ReadonlyArray<ChatMessage>) =>
+      `You said: ${messages.at(-1)?.content ?? ""}`;
+
+    const run = Effect.fn("Ai.run")(function* (
+      messages: ReadonlyArray<ChatMessage>,
+      stream: boolean,
+    ) {
       if (!model) return yield* new NotConfigured({ setting: "AI (Workers AI binding)" });
-      const output = yield* outsideCall(
+      return yield* outsideCall(
         "ai.run",
         () =>
           model.run(
@@ -69,15 +81,32 @@ export class Ai extends Context.Service<
             {
               messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
               max_tokens: MAX_REPLY_TOKENS,
+              stream,
             },
             { gateway: { id: settings.gateway } },
           ),
         (cause) => new AiError({ model: settings.model, cause }),
-        { model: settings.model, gateway: settings.gateway },
+        { model: settings.model, gateway: settings.gateway, stream },
       );
-      const reply = replyText(output);
+    });
+
+    const chat = Effect.fn("Ai.chat")(function* (messages: ReadonlyArray<ChatMessage>) {
+      if (settings.model === ECHO_MODEL) return { reply: echo(messages), model: ECHO_MODEL };
+      const reply = replyText(yield* run(messages, false));
       if (!reply) return yield* new AiError({ model: settings.model, cause: "empty reply" });
       return { reply, model: settings.model };
+    });
+
+    const stream = Effect.fn("Ai.stream")(function* (messages: ReadonlyArray<ChatMessage>) {
+      if (settings.model === ECHO_MODEL) {
+        const done = { model: ECHO_MODEL, inputTokens: 0, outputTokens: 0 };
+        const body = encodeEvents([{ text: echo(messages) }, { done }]);
+        return new Blob([body]).stream() as ReadableStream<Uint8Array>;
+      }
+      const output = yield* run(messages, true);
+      if (!(output instanceof ReadableStream))
+        return yield* new AiError({ model: settings.model, cause: "not a stream" });
+      return normalize(output as ReadableStream<Uint8Array>, settings.model);
     });
 
     const receive = Effect.fn("Ai.receive")(function* (userId: string, request: Request) {
@@ -86,10 +115,10 @@ export class Ai extends Context.Service<
       const { messages } = yield* Schema.decodeUnknownEffect(ChatRequest)(body).pipe(
         Effect.mapError((issue) => new InvalidInput({ issues: String(issue) })),
       );
-      return yield* chat(messages);
+      return yield* stream(messages);
     });
 
-    return Ai.of({ chat, receive });
+    return Ai.of({ chat, stream, receive });
   };
 
   static readonly layer = Layer.effect(

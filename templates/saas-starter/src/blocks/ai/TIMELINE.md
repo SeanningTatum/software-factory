@@ -16,7 +16,7 @@ Workers AI behind an Effect Ai service, with every call sent through an AI Gatew
 - Routes: `/api/ai/chat`, `/chat`
 - Services: `Ai`
 - Errors: `AiError`
-- Events: `ai_replied`
+- Events: `ai_reply_started`
 - Machines: `components/chat.machine.ts`. Diagrams under Machines, from `bun run machines:print`.
 <!-- generated:end -->
 
@@ -34,8 +34,9 @@ Source: `src/blocks/ai/components/chat.machine.ts`
 stateDiagram-v2
   [*] --> idle
   idle --> sending : SEND
-  sending --> idle : done: 0.chat.sending
-  sending --> failed : error: 0.chat.sending
+  sending --> idle : DONE
+  sending --> failed : DONE
+  sending --> failed : FAIL
   failed --> sending : RETRY
 ```
 
@@ -47,7 +48,8 @@ stateDiagram-v2
 
 - 2026-12-03 — Every model call goes through the AI Gateway named by `AI_GATEWAY_ID`, `default` unless changed. Why: Cloudflare creates the gateway named `default` on the first call through the binding, so logs, caching and spend limits are there with no setup step.
 - 2026-12-03 — `AI_MODEL=echo` answers without a model, and `.dev.vars.example` sets it; `bun run dev` leaves remote bindings off. Why: Workers AI has no local stand-in, needs a Cloudflare login and bills the account, so dev, CI and the browser specs must run without it. `bun run dev:remote` with a real model id turns it on.
-- 2026-12-03 — The reply comes back whole, not streamed, and `replyText` reads both `response` and `choices[0].message.content`. Why: Workers AI models answer in either shape, and one JSON reply keeps the route inside `runResponse`. Stream it when replies get long.
+- 2026-12-03 — `/api/ai/chat` streams its own lines of JSON: `{"text"}` for each piece of the answer, `{"thinking"}` for each piece of reasoning, then `{"done"}` with the model and its token counts. Why: models stream in two shapes and some send their reasoning first; one shape made on the server keeps the browser the same for every model. The browser times the first word and the whole reply itself.
+- 2026-12-03 — `Ai.chat` still returns a whole reply, read by `replyText` from either `response` or `choices[0].message.content`. Why: server code that wants an answer, not a stream, should not have to join one.
 - 2026-12-03 — The browser sends only `user` and `assistant` turns; the server adds the system prompt, caps the turns at 40 of 4,000 characters, and limits each user to 20 calls a minute. Why: a client that could write the system turn could make the model do anything, and every call costs money.
 - 2026-12-03 — Chat needs a signed-in user. Why: an open endpoint lets a stranger spend the account's Workers AI quota.
 

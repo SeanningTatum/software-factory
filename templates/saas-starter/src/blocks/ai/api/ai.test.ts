@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vitest";
 import { ECHO_MODEL, SYSTEM_PROMPT } from "../constants.ts";
+import { encodeEvents } from "../lib/stream.ts";
 import { Ai, type Model } from "./ai.ts";
 
 const settings = { model: "@cf/test/model", gateway: "default" };
@@ -51,6 +52,28 @@ describe("Ai", () => {
       "RateLimited",
     );
     expect(run).not.toHaveBeenCalled();
-    expect((await Effect.runPromise(ai.receive("u1", post({ messages: hello })))).reply).toBe("ok");
+  });
+
+  it("streams the model's words, then the model and its token counts", async () => {
+    const sse = [
+      'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n',
+      'data: {"response":"","usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n',
+    ];
+    const { run, ai } = answering(new Blob(sse).stream());
+    const body = await Effect.runPromise(ai.receive("u1", post({ messages: hello })));
+    expect(await new Response(body).text()).toBe(
+      encodeEvents([
+        { text: "hi" },
+        { done: { model: settings.model, inputTokens: 3, outputTokens: 1 } },
+      ]),
+    );
+    expect(run.mock.calls[0]?.[1].stream).toBe(true);
+    expect(await failure(answering({ response: "whole" }).ai.stream(hello))).toContain("AiError");
+  });
+
+  it("streams the echo with no model", async () => {
+    const echo = Ai.make(undefined, { ...settings, model: ECHO_MODEL }, undefined);
+    const body = await Effect.runPromise(echo.stream(hello));
+    expect(await new Response(body).text()).toContain("You said: hello");
   });
 });

@@ -11,7 +11,8 @@ test.beforeEach(async ({ page }) => {
 test("@golden chat: a message gets an answer", async ({ page }) => {
   await page.getByLabel("Message").fill("hello");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("You said: hello")).toBeVisible();
+  await expect(page.getByText("You said: hello").first()).toBeVisible();
+  await expect(page.getByText(/^echo · 0 tokens in · 0 tokens out · first word/)).toBeVisible();
   await expect(page.getByLabel("Message")).toHaveValue("");
 });
 
@@ -24,5 +25,5 @@ test("@error chat: a failed answer can be tried again", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("The model didn't answer. Try again.");
   await page.unroute(CHAT_ENDPOINT);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("You said: hello")).toBeVisible();
+  await expect(page.getByText("You said: hello").first()).toBeVisible();
 });

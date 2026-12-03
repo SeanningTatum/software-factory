@@ -15,10 +15,12 @@ export const Route = createFileRoute("/api/ai/chat")({
             const auth = yield* Auth;
             const user = yield* auth.requireUser;
             const ai = yield* Ai;
-            const answer = yield* ai.receive(user.id, request);
+            const body = yield* ai.receive(user.id, request);
             const analytics = yield* Analytics;
-            yield* analytics.capture({ _tag: "ai_replied", model: answer.model });
-            return Response.json({ reply: answer.reply });
+            yield* analytics.capture({ _tag: "ai_reply_started" });
+            return new Response(body, {
+              headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" },
+            });
           }),
           "ai.chat",
         ),
