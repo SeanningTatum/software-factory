@@ -7,6 +7,7 @@ export const routes = rootRoute("__root.tsx", [
   physical("../features/home/routes"),
   physical("../blocks/observability/routes"),
   physical("../blocks/auth/routes"),
+  physical("../blocks/ai/routes"),
   physical("../blocks/auth-email/routes"),
   physical("../blocks/billing/routes"),
   physical("../blocks/uploads/routes"),

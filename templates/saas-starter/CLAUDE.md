@@ -8,7 +8,7 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
   headers and the page shell. It imports only itself, `src/gen/` and required features and modules.
 - A block is something the factory ships; a feature is yours. Both have the same shape.
   - `src/blocks/<name>/` is a block: `db`, `kv`, `email`, `email-templates`, `observability`, `analytics`, `ui`, `consent`, `auth`,
-    `billing`, `uploads`, `workflows`.
+    `billing`, `uploads`, `ai`, `workflows`.
   - `src/blocks/shared/`: pure helpers two or more of them use, flat `.ts` files with tests,
     no `feature.json`, services, layers or React (rule `shared-lib`). It imports only `src/app`.
   - `src/features/<name>/` is a feature: `home` and `onboarding`, and the ones you add.

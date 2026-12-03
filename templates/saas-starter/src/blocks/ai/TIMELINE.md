@@ -1,0 +1,35 @@
+<!-- generated:start -->
+<!-- Written by `software-factory-blocks sync` from feature.json and the source. Edits here are lost. -->
+
+# AI (`ai`)
+
+Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page.
+
+- Kind: block, optional; `software-factory-blocks remove ai` takes it out
+- Depends on: [auth](../auth/TIMELINE.md)
+- Used by: none
+- Bindings: `AI` (ai), `AI_LIMITER` (ratelimit)
+- Vars: `AI_GATEWAY_ID`, `AI_MODEL`
+- Secrets: none
+- Also owns: none
+- Feeds: `src/gen/layers.ts`, `src/gen/errors.ts`, `src/gen/events.ts`, `src/gen/routes.ts`
+- Routes: `/api/ai/chat`
+- Services: `Ai`
+- Errors: `AiError`
+- Events: `ai_replied`
+- Machines: none
+<!-- generated:end -->
+
+## Decisions
+
+<!-- Newest first, one line each: - YYYY-MM-DD — <decision>. Why: <reason>. (<commit sha or PR URL>) -->
+
+- 2026-12-03 — Every model call goes through the AI Gateway named by `AI_GATEWAY_ID`, `default` unless changed. Why: Cloudflare creates the gateway named `default` on the first call through the binding, so logs, caching and spend limits are there with no setup step.
+- 2026-12-03 — `AI_MODEL=echo` answers without a model, and `.dev.vars.example` sets it; `bun run dev` leaves remote bindings off. Why: Workers AI has no local stand-in, needs a Cloudflare login and bills the account, so dev, CI and the browser specs must run without it. `bun run dev:remote` with a real model id turns it on.
+- 2026-12-03 — The reply comes back whole, not streamed, and `replyText` reads both `response` and `choices[0].message.content`. Why: Workers AI models answer in either shape, and one JSON reply keeps the route inside `runResponse`. Stream it when replies get long.
+- 2026-12-03 — The browser sends only `user` and `assistant` turns; the server adds the system prompt, caps the turns at 40 of 4,000 characters, and limits each user to 20 calls a minute. Why: a client that could write the system turn could make the model do anything, and every call costs money.
+- 2026-12-03 — Chat needs a signed-in user. Why: an open endpoint lets a stranger spend the account's Workers AI quota.
+
+## History
+
+<!-- Newest first, one line each: - YYYY-MM-DD — <what changed>. (<commit sha or PR URL>) -->

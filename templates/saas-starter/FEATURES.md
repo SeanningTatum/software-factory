@@ -16,6 +16,7 @@ Nothing here imports from `src/features/`.
 - **ui** (required): shadcn/ui components, the cn helper, useHydrated, and the site header and footer. Requires: nothing. [TIMELINE.md](src/blocks/ui/TIMELINE.md)
 - **db** (optional): Cloudflare D1 (SQLite) through Drizzle, as an Effect Database service, with real-SQL tests. Requires: nothing. [TIMELINE.md](src/blocks/db/TIMELINE.md)
 - **auth** (optional): Better Auth with email and password, sessions in D1, rate-limited sign-in and sign-up. Requires: db. [TIMELINE.md](src/blocks/auth/TIMELINE.md)
+- **ai** (optional): Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page. Requires: auth. [TIMELINE.md](src/blocks/ai/TIMELINE.md)
 - **email** (optional): Transactional email through Cloudflare Email Service, as an Effect Email service over the send_email binding. With auth, adds password reset, email verification and sign-in by code. Requires: nothing. [TIMELINE.md](src/blocks/email/TIMELINE.md)
 - **email-templates** (auto): The one look every mail shares, as React Email components (layout, text, button, code), and renderMail, which turns a mail into the HTML and plain text Email.send takes. Requires: email. [TIMELINE.md](src/blocks/email-templates/TIMELINE.md)
 - **auth-email** (auto): What auth does with email, through Better Auth's emailOTP plugin: a code to verify the address at sign-up, to reset a password, and to sign in without one. Requires: auth, email, email-templates. [TIMELINE.md](src/blocks/auth-email/TIMELINE.md)

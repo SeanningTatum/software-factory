@@ -65,7 +65,7 @@ src/
   app/                   the kernel: runtime, request, env, errors, middleware
   blocks/                what the factory ships; `add` and `remove` change it
     <name>/              a block: db, kv, email, email-templates, observability, analytics, ui, consent,
-                         auth, auth-email, billing, uploads, workflows
+                         auth, auth-email, billing, uploads, ai, workflows
     lib/                 shared pure helpers, such as outsideCall and binding
   features/<name>/       your own features, starting with home and onboarding
   gen/                   made by `bun run blocks:sync`; never edit
@@ -78,7 +78,7 @@ factory ships; your own product features go in `src/features/`. Nothing in `src/
 
 Each feature or module lives in its own folder and nothing else. `observability`, `analytics`,
 `ui`, `consent` and `home` are required and always on. `db`, `kv`, `email`, `auth`, `billing`,
-`uploads`, `workflows` and the `onboarding` feature are optional and come and go, wherever they
+`uploads`, `ai`, `workflows` and the `onboarding` feature are optional and come and go, wherever they
 live; `auth-email` is on whenever `auth` and `email` both are, and `email-templates` whenever
 `email` is. A feature's `routes/` folder is
 served from the URL root, so

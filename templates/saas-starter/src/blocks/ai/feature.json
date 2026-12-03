@@ -1,0 +1,31 @@
+{
+  "name": "ai",
+  "title": "AI",
+  "description": "Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page.",
+  "requires": ["auth"],
+  "bindings": [
+    { "type": "ai", "binding": "AI" },
+    {
+      "type": "ratelimit",
+      "binding": "AI_LIMITER",
+      "namespace_id": "1005",
+      "limit": 20,
+      "period": 60
+    }
+  ],
+  "vars": {
+    "AI_MODEL": {
+      "description": "A Workers AI text model id, or echo to answer without calling a model. Local dev starts on echo; for a real model set its id here and run `bun run dev:remote`, which needs `wrangler login` and bills your account",
+      "required": false,
+      "default": "@cf/google/gemma-4-26b-a4b-it",
+      "example": "echo",
+      "help": "https://developers.cloudflare.com/workers-ai/models/"
+    },
+    "AI_GATEWAY_ID": {
+      "description": "The AI Gateway every model call goes through. Cloudflare creates the one named default on the first call",
+      "required": false,
+      "default": "default",
+      "help": "https://developers.cloudflare.com/ai-gateway/"
+    }
+  }
+}
