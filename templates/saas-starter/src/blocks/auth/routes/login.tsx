@@ -1,11 +1,10 @@
-// software-factory-lint allow comments
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { navFor } from "#/app/nav.ts";
 import { getSiteKey } from "#/blocks/auth/api/guard.ts";
 import type { Credentials } from "#/blocks/auth/components/credentials.machine.ts";
 import { CredentialsForm } from "#/blocks/auth/components/credentials-form.tsx";
-import { ChallengeRequired, Unverified } from "#/blocks/auth/errors.ts";
-import { authClient } from "#/blocks/auth/lib/auth-client.ts";
+import { Unverified } from "#/blocks/auth/errors.ts";
+import { signIn } from "#/blocks/auth/lib/auth-client.ts";
 import { afterSignIn, RedirectSearch, toVerify } from "#/blocks/auth/lib/redirect.ts";
 import {
   Card,
@@ -20,24 +19,6 @@ export const Route = createFileRoute("/login")({
   loader: () => getSiteKey(),
   component: Login,
 });
-
-const NO_CAPTCHA = "MISSING_RESPONSE";
-
-/** With auth-email on: the address isn't verified yet, and the server has just mailed it a code. */
-const UNVERIFIED = "EMAIL_NOT_VERIFIED";
-
-const signIn = async ({ email, password, captcha }: Credentials) => {
-  const { error } = await authClient.signIn.email(
-    { email, password },
-    captcha ? { headers: { "x-captcha-response": captcha } } : undefined,
-  );
-  if (error?.code === NO_CAPTCHA)
-    return Promise.reject(
-      new ChallengeRequired("Too many attempts on this account. Complete the check to sign in."),
-    );
-  if (error?.code === UNVERIFIED) return Promise.reject(new Unverified(email));
-  if (error) return Promise.reject(new Error(error.message ?? "Sign-in failed"));
-};
 
 function Login() {
   const { redirect } = Route.useSearch();

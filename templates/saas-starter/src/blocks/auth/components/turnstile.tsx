@@ -1,42 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-interface TurnstileApi {
-  render: (
-    element: HTMLElement,
-    options: {
-      sitekey: string;
-      callback: (token: string) => void;
-      "expired-callback": () => void;
-      "error-callback": () => void;
-    },
-  ) => string;
-  remove: (widgetId: string) => void;
-}
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
-const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-let loading: Promise<TurnstileApi> | undefined;
-
-const load = () => {
-  loading ??= new Promise<TurnstileApi>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = SCRIPT;
-    script.async = true;
-    script.onload = () =>
-      window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile did not start"));
-    script.onerror = () => reject(new Error("Turnstile did not load"));
-    document.head.appendChild(script);
-  }).catch((error: Error) => {
-    loading = undefined;
-    return Promise.reject(error);
-  });
-  return loading;
-};
+import { loadTurnstile } from "../lib/turnstile-client.ts";
 
 interface Props {
   readonly siteKey: string;
@@ -52,7 +15,7 @@ export function Turnstile({ siteKey, onToken }: Props) {
   useEffect(() => {
     let widget: string | undefined;
     let stale = false;
-    load().then(
+    loadTurnstile().then(
       (api) => {
         if (stale || !box.current) return;
         widget = api.render(box.current, {

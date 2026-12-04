@@ -1,8 +1,7 @@
 // software-factory-lint allow comments
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import type { Confirmation } from "#/blocks/auth-email/components/code.machine.ts";
 import { CodeForm } from "#/blocks/auth-email/components/code-form.tsx";
-import { codeClient, orReject } from "#/blocks/auth-email/lib/code-client.ts";
+import { emailVerification } from "#/blocks/auth-email/lib/code-client.ts";
 import {
   Card,
   CardContent,
@@ -19,11 +18,6 @@ export const Route = createFileRoute("/verify-email")({
   component: VerifyEmail,
 });
 
-const request = (email: string) =>
-  orReject(codeClient.emailOtp.sendVerificationOtp({ email, type: "email-verification" }));
-const confirm = ({ email, code }: Confirmation) =>
-  orReject(codeClient.emailOtp.verifyEmail({ email, otp: code }));
-
 function VerifyEmail() {
   const email = Route.useLoaderData();
   const router = useRouter();
@@ -39,8 +33,8 @@ function VerifyEmail() {
           <CodeForm
             {...(email ? { email } : {})}
             confirmLabel="Verify"
-            request={request}
-            confirm={confirm}
+            request={emailVerification.request}
+            confirm={emailVerification.confirm}
             onDone={done}
           />
         </CardContent>
