@@ -245,18 +245,29 @@ const apiToken = (wrangler: Wrangler): string | undefined => {
 };
 
 /**
- * Creates an AI Gateway through Cloudflare's API, since wrangler has no command for one. Its
- * settings match the gateway Cloudflare makes by itself: logs on, no cache, no rate limit, and
- * only the account's own calls let in. Returns whether the gateway is there: `wrangler login` has
- * no scope for AI Gateway, so without an API token that may edit it Cloudflare refuses.
+ * Makes sure an AI Gateway exists, through Cloudflare's API, since wrangler has no command for one.
+ * It looks first, so a second run never depends on how Cloudflare words a duplicate. A new gateway's
+ * settings match the one Cloudflare makes by itself: logs on, no cache, no rate limit, and only the
+ * account's own calls let in. Returns whether the gateway is there: `wrangler login` has no scope for
+ * AI Gateway, so without an API token that may edit it Cloudflare refuses.
  */
 const createGateway = async (wrangler: Wrangler, fetcher: typeof fetch, id: string) => {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? accountId(wrangler);
   const token = apiToken(wrangler);
   if (!account || !token) return false;
-  const created = await fetcher(`${CLOUDFLARE_API}/accounts/${account}/ai-gateway/gateways`, {
+  const url = `${CLOUDFLARE_API}/accounts/${account}/ai-gateway/gateways`;
+  const authorization = { authorization: `Bearer ${token}` };
+  const fail = async (step: string, response: Response) =>
+    new SetupError(
+      `${step} the AI Gateway ${id} failed (${response.status}):\n${await response.text()}`,
+    );
+  const found = await fetcher(`${url}/${encodeURIComponent(id)}`, { headers: authorization });
+  if (found.ok) return true;
+  if (found.status === 401 || found.status === 403) return false;
+  if (found.status !== 404) throw await fail("Looking up", found);
+  const created = await fetcher(url, {
     method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    headers: { ...authorization, "content-type": "application/json" },
     body: JSON.stringify({
       id,
       authentication: true,
@@ -270,10 +281,7 @@ const createGateway = async (wrangler: Wrangler, fetcher: typeof fetch, id: stri
   });
   if (created.ok) return true;
   if (created.status === 401 || created.status === 403) return false;
-  const said = await created.text();
-  if (!EXISTS.test(said))
-    throw new SetupError(`Creating the AI Gateway ${id} failed (${created.status}):\n${said}`);
-  return true;
+  throw await fail("Creating", created);
 };
 
 /** Creates the binding's gateway and records its id; an id already set or passed is kept. */
@@ -288,6 +296,7 @@ const provisionGateway = async (
   if (binding.type !== "ai" || !binding.gateway) return text;
   const key = binding.gateway.var;
   const current = varsFor(text, env)[key];
+  const chosen = options.vars[key] !== undefined || !isBlank(current);
   const id =
     options.vars[key] ??
     (isBlank(current) ? resourceName(binding.gateway.name, project, env) : String(current));
@@ -295,8 +304,12 @@ const provisionGateway = async (
     options.log(`AI Gateway ${id} (${env}): ready`);
     return withVars(text, env, { [key]: id });
   }
+  const fix = "run setup again with CLOUDFLARE_API_TOKEN set to a token that has AI Gateway Edit";
+  // Only the gateway named default is made by Cloudflare itself, so a chosen id must already exist.
   options.log(
-    `AI Gateway ${id} (${env}): not created. \`wrangler login\` can't create one; run setup again with CLOUDFLARE_API_TOKEN set to a token that has AI Gateway Edit. Until then calls go through the gateway named default.`,
+    chosen
+      ? `AI Gateway ${id} (${env}): could not be created or checked with this login. It must already exist in the account, or every model call here fails. To check or create it, ${fix}, or create it in the Cloudflare dashboard (AI > AI Gateway).`
+      : `AI Gateway ${id} (${env}): not created. \`wrangler login\` can't create one; ${fix}. Until then calls go through the gateway named default.`,
   );
   return text;
 };

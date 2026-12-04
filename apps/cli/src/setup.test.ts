@@ -184,8 +184,9 @@ describe("provision with ai", () => {
         };
       return fakeWrangler().wrangler(args);
     };
-  const run = async (dir: string, respond: () => Response, vars: Record<string, string> = {}) => {
-    const sent: Array<{ url: string; id: string; auth: string | null }> = [];
+  type Reply = (method: string) => Response;
+  const run = async (dir: string, respond: Reply, vars: Record<string, string> = {}) => {
+    const sent: Array<{ method: string; url: string; id?: string; auth: string | null }> = [];
     const logged: Array<string> = [];
     await provision(dir, loggedIn([]), {
       envs: ["production", "staging"],
@@ -193,44 +194,103 @@ describe("provision with ai", () => {
       secretValue: async () => undefined,
       log: (line) => logged.push(line),
       fetch: (async (url: string, init: RequestInit) => {
-        const headers = new Headers(init.headers);
+        const method = init.method ?? "GET";
         sent.push({
+          method,
           url,
-          id: (JSON.parse(String(init.body)) as { id: string }).id,
-          auth: headers.get("authorization"),
+          id: init.body ? (JSON.parse(String(init.body)) as { id: string }).id : undefined,
+          auth: new Headers(init.headers).get("authorization"),
         });
-        return respond();
+        return respond(method);
       }) as unknown as typeof fetch,
     });
     return { sent, logged, json: parse(readFileSync(join(dir, "wrangler.jsonc"), "utf8")) };
   };
+  const base = "https://api.cloudflare.com/client/v4/accounts/acct/ai-gateway/gateways";
+  const missing: Reply = (method) =>
+    method === "GET" ? new Response("not found", { status: 404 }) : Response.json({});
 
-  test("creates a gateway for each environment and records its id, with the token in a header only", async () => {
-    const { sent, logged, json } = await run(project(["ai"]), () => Response.json({}));
-    expect(sent.map((s) => s.id)).toEqual(["saas-starter", "saas-starter-staging"]);
-    expect(sent[0]?.url).toBe(
-      "https://api.cloudflare.com/client/v4/accounts/acct/ai-gateway/gateways",
-    );
-    expect(sent[0]?.auth).toBe("Bearer tok-123");
+  test("looks first, then creates a missing gateway for each environment and records its id", async () => {
+    const { sent, logged, json } = await run(project(["ai"]), missing);
+    expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([
+      `GET ${base}/saas-starter`,
+      `POST ${base}`,
+      `GET ${base}/saas-starter-staging`,
+      `POST ${base}`,
+    ]);
+    expect(sent.filter((s) => s.method === "POST").map((s) => s.id)).toEqual([
+      "saas-starter",
+      "saas-starter-staging",
+    ]);
+    expect(sent.every((s) => s.auth === "Bearer tok-123")).toBe(true);
     expect(json.vars.AI_GATEWAY_ID).toBe("saas-starter");
     expect(json.env.staging.vars.AI_GATEWAY_ID).toBe("saas-starter-staging");
     expect(logged.join(" ")).not.toContain("tok-123");
   });
 
-  test("leaves the id empty and says why when the login may not create a gateway", async () => {
-    const denied = () => new Response("Authentication error", { status: 403 });
-    const { logged, json } = await run(project(["ai"]), denied);
-    expect(json.vars.AI_GATEWAY_ID).toBe("");
-    expect(logged.join(" ")).toContain("CLOUDFLARE_API_TOKEN");
+  test("a gateway that is already there is found with one GET and no POST, and its id is recorded", async () => {
+    const { sent, json } = await run(project(["ai"]), () => Response.json({}));
+    expect(sent.map((s) => s.method)).toEqual(["GET", "GET"]);
+    expect(json.vars.AI_GATEWAY_ID).toBe("saas-starter");
+    expect(json.env.staging.vars.AI_GATEWAY_ID).toBe("saas-starter-staging");
   });
 
-  test("takes a gateway that is already there, keeps an id that was passed, and stops on any other failure", async () => {
-    const exists = () => new Response("A gateway with that id already exists", { status: 409 });
-    const { sent, json } = await run(project(["ai"]), exists, { AI_GATEWAY_ID: "shared" });
-    expect(sent.map((s) => s.id)).toEqual(["shared", "shared"]);
-    expect(json.vars.AI_GATEWAY_ID).toBe("shared");
+  test("URL-encodes the id in the path and keeps one that was passed", async () => {
+    const { sent, json } = await run(project(["ai"]), () => Response.json({}), {
+      AI_GATEWAY_ID: "a b/c",
+    });
+    expect(sent[0]?.url).toBe(`${base}/a%20b%2Fc`);
+    expect(json.vars.AI_GATEWAY_ID).toBe("a b/c");
+  });
+
+  test("leaves the id empty and says calls use default when the login may not use AI Gateway", async () => {
+    const denied = () => new Response("Authentication error", { status: 403 });
+    const { sent, logged, json } = await run(project(["ai"]), denied);
+    expect(sent.map((s) => s.method)).toEqual(["GET", "GET"]);
+    expect(json.vars.AI_GATEWAY_ID).toBe("");
+    const said = logged.join(" ");
+    expect(said).toContain("CLOUDFLARE_API_TOKEN");
+    expect(said).toContain("calls go through the gateway named default");
+    expect(said).not.toContain("tok-123");
+  });
+
+  test("a refused POST is treated like a refused GET", async () => {
+    const { json } = await run(project(["ai"]), (m) =>
+      m === "GET" ? new Response("", { status: 404 }) : new Response("no", { status: 403 }),
+    );
+    expect(json.vars.AI_GATEWAY_ID).toBe("");
+  });
+
+  test("a passed id the login can't check is said to need to exist, not to fall back to default", async () => {
+    const denied = () => new Response("Authentication error", { status: 403 });
+    const { logged } = await run(project(["ai"]), denied, { AI_GATEWAY_ID: "my-gw" });
+    const said = logged.join(" ");
+    expect(said).toContain("AI Gateway my-gw");
+    expect(said).toContain("must already exist");
+    expect(said).toContain("CLOUDFLARE_API_TOKEN");
+    expect(said).toContain("dashboard");
+    expect(said).not.toContain("named default");
+    expect(said).not.toContain("tok-123");
+  });
+
+  test("an id already in wrangler.jsonc gets the same message", async () => {
+    const dir = project(["ai"]);
+    const file = join(dir, "wrangler.jsonc");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replaceAll('"AI_GATEWAY_ID": ""', '"AI_GATEWAY_ID": "kept"'),
+    );
+    const denied = () => new Response("Authentication error", { status: 403 });
+    const { logged, json } = await run(dir, denied);
+    expect(json.vars.AI_GATEWAY_ID).toBe("kept");
+    expect(logged.join(" ")).toContain("must already exist");
+  });
+
+  test("stops with a SetupError on any other failure, from either request", async () => {
     const broken = () => new Response("Internal error", { status: 500 });
-    expect(run(project(["ai"]), broken)).rejects.toThrow(SetupError);
+    await expect(run(project(["ai"]), broken)).rejects.toThrow(SetupError);
+    const postFails: Reply = (m) => (m === "GET" ? new Response("", { status: 404 }) : broken());
+    await expect(run(project(["ai"]), postFails)).rejects.toThrow(/\(500\):\nInternal error/);
   });
 });
 
