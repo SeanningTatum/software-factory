@@ -96,6 +96,12 @@ describe("ai", () => {
     const patch = { project: "acme", manifests: new Map(), previouslyManaged: none };
     expect(parse(patchWrangler(own, patch).text).ai).toEqual({ binding: "MODELS" });
   });
+
+  test("refuses to rename an ai binding the project made itself", () => {
+    const own = '{ "ai": { "binding": "MODELS" } }';
+    const patch = { project: "acme", manifests: new Map([["ai", ai]]), previouslyManaged: none };
+    expect(() => patchWrangler(own, patch)).toThrow(/MODELS.*AI|AI.*MODELS/);
+  });
 });
 
 describe("patchWrangler", () => {

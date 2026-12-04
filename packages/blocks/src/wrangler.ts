@@ -206,8 +206,14 @@ const patchAi = (text: string, scope: (typeof scopes)[number], want: Wanted) => 
   const path = [...scope.path, "ai"];
   const wanted = want.bindings.find((b) => b.type === "ai");
   const current = at(parseWrangler(text), path)?.binding;
-  if (wanted)
-    return current === wanted.binding ? text : write(text, [...path, "binding"], wanted.binding);
+  if (wanted) {
+    if (current === wanted.binding) return text;
+    if (current !== undefined && !want.dropBinding.has(String(current)))
+      throw new Error(
+        `${WRANGLER_FILE}: the project's own ai binding ${String(current)} clashes with the ${wanted.binding} binding a block needs. Wrangler allows one ai binding: rename yours to ${wanted.binding} or remove the block; nothing was changed.`,
+      );
+    return write(text, [...path, "binding"], wanted.binding);
+  }
   return want.dropBinding.has(String(current)) ? write(text, path, undefined) : text;
 };
 
