@@ -1,6 +1,6 @@
 import { assign, fromCallback, setup } from "xstate";
-import { MAX_MESSAGE_CHARS, MAX_MESSAGES } from "../constants.ts";
-import type { ChatMessage } from "../lib/chat.ts";
+import { MAX_MESSAGE_CHARS, NO_ANSWER } from "../constants.ts";
+import { type ChatMessage, fitRequest } from "../lib/chat.ts";
 import type { ReplyStats } from "../lib/stream.ts";
 
 export interface Turn extends ChatMessage {
@@ -13,8 +13,6 @@ export type AskEvent =
   | { type: "THINK"; text: string }
   | { type: "DONE"; stats: ReplyStats }
   | { type: "FAIL"; message: string };
-
-const NO_ANSWER = "The model didn't answer.";
 
 export const chatMachine = setup({
   types: {
@@ -60,8 +58,7 @@ export const chatMachine = setup({
     sending: {
       invoke: {
         src: "ask",
-        input: ({ context }) =>
-          context.messages.slice(-MAX_MESSAGES).map(({ role, content }) => ({ role, content })),
+        input: ({ context }) => fitRequest(context.messages),
       },
       on: {
         DELTA: {

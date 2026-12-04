@@ -89,4 +89,15 @@ describe("chat machine", () => {
     expect(sent).toHaveLength(MAX_MESSAGES);
     expect(sent.every((message) => !("stats" in message))).toBe(true);
   });
+
+  it("cuts a long answer to the cap before it resends it", () => {
+    let sent: ReadonlyArray<ChatMessage> = [];
+    const actor = start((messages) => {
+      sent = messages;
+      return answer("y".repeat(MAX_MESSAGE_CHARS + 100));
+    });
+    actor.send({ type: "SEND", text: "first" });
+    actor.send({ type: "SEND", text: "second" });
+    expect(sent[1]?.content).toHaveLength(MAX_MESSAGE_CHARS);
+  });
 });

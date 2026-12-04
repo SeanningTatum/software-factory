@@ -13,8 +13,7 @@ It needs [`auth`](/docs/blocks/auth), which `add` installs with it.
 
 ## What you get
 
-- An `Ai` service over the Workers AI binding. `ai.chat(messages)` returns the model's whole reply;
-  `ai.stream(messages)` returns it piece by piece.
+- An `Ai` service over the Workers AI binding. `ai.stream(messages)` returns the reply piece by piece.
 - `POST /api/ai/chat` for signed-in users, limited to 20 calls a minute each. It streams the
   answer, the model's reasoning when it has any, and the token counts.
 - `/chat`, a sample page built from `ChatPanel` and a tested state machine. Under each reply it

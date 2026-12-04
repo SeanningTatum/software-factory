@@ -1,4 +1,4 @@
-import { CHAT_ENDPOINT } from "../constants.ts";
+import { CHAT_ENDPOINT, NO_ANSWER } from "../constants.ts";
 import type { ChatMessage } from "./chat.ts";
 import { type ChatEvent, lines, parseEvent, type ReplyStats } from "./stream.ts";
 
@@ -7,8 +7,6 @@ export type Heard =
   | { thinking: string }
   | { stats: ReplyStats }
   | { failure: string };
-
-const NO_ANSWER = "The model didn't answer.";
 
 export const ask = async (
   messages: ReadonlyArray<ChatMessage>,

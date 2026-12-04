@@ -17,11 +17,8 @@ const failure = async (effect: Effect.Effect<unknown, unknown>) =>
 
 describe("Ai", () => {
   it("sends the turns after the system prompt, through the gateway", async () => {
-    const { run, ai } = answering({ response: "hi there" });
-    expect(await Effect.runPromise(ai.chat(hello))).toEqual({
-      reply: "hi there",
-      model: settings.model,
-    });
+    const { run, ai } = answering(new Blob([]).stream());
+    await Effect.runPromise(ai.receive("u1", post({ messages: hello })));
     expect(run).toHaveBeenCalledWith(
       settings.model,
       expect.objectContaining({
@@ -31,17 +28,14 @@ describe("Ai", () => {
     );
   });
 
-  it("fails with AiError when the model throws or answers nothing", async () => {
+  it("fails with AiError when the model throws", async () => {
     const broken = Ai.make({ run: () => Promise.reject(new Error("boom")) }, settings, undefined);
-    expect(await failure(broken.chat(hello))).toContain("AiError");
-    expect(await failure(answering({}).ai.chat(hello))).toContain("AiError");
+    expect(await failure(broken.stream(hello))).toContain("AiError");
   });
 
-  it("answers without a model on echo, and says so when the binding is missing", async () => {
-    const echo = Ai.make(undefined, { ...settings, model: ECHO_MODEL }, undefined);
-    expect((await Effect.runPromise(echo.chat(hello))).reply).toBe("You said: hello");
+  it("says so when the binding is missing", async () => {
     const unbound = Ai.make(undefined, settings, undefined);
-    expect(await failure(unbound.chat(hello))).toContain("NotConfigured");
+    expect(await failure(unbound.stream(hello))).toContain("NotConfigured");
   });
 
   it("refuses a body that is not a chat, and a user over the limit", async () => {
