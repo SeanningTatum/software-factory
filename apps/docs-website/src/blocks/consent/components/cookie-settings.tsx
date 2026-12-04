@@ -1,5 +1,5 @@
-import { useHydrated } from "#/blocks/ui/components/use-hydrated.ts";
-import { useConsent } from "./use-consent.ts";
+import { useHydrated } from "#/blocks/ui/hooks/use-hydrated.ts";
+import { useConsent } from "../hooks/use-consent.ts";
 
 export function CookieSettingsButton() {
   const { reopen } = useConsent();

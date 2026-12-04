@@ -60,6 +60,6 @@ stateDiagram-v2
 
 <!-- Newest first, one line each: - YYYY-MM-DD — <what changed>. (<commit sha or PR URL>) -->
 
-- 2026-12-04 — `useConsent` and its context moved to `components/use-consent.ts`, with a test, so the banner file holds only its component (rule `no-component-helper`).
+- 2026-12-04 — `useConsent` and its context moved to `hooks/use-consent.ts`, with a test, so the banner file holds only its component (rule `no-component-helper`).
 - 2026-11-30 — Moved to `src/blocks/<name>/`: shipped blocks now live flat there, with no `core/` group.
 - 2026-11-27 — Created from create-tanstack-cf-saas 0.1.0.
