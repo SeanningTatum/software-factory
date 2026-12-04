@@ -2,14 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMachine } from "@xstate/react";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import type { MouseEvent } from "react";
-import { fromPromise } from "xstate";
 import { navItems } from "#/app/nav.ts";
 import { SITE_URL } from "#/app/site.ts";
 import { useHydrated } from "#/blocks/ui/components/use-hydrated.ts";
 import { Wordmark } from "#/blocks/ui/components/wordmark.tsx";
 import { BlockPicker } from "../components/block-picker.tsx";
 import { BlockStack } from "../components/block-stack.tsx";
-import { blocksMachine } from "../components/blocks.machine.ts";
 import { CliCommands } from "../components/cli-commands.tsx";
 import { CommandLine, type CopyStatus } from "../components/command-line.tsx";
 import { Faq } from "../components/faq.tsx";
@@ -17,7 +15,8 @@ import { Gates } from "../components/gates.tsx";
 import { Harness } from "../components/harness.tsx";
 import { Problem } from "../components/problem.tsx";
 import { blockNamed } from "../lib/blocks.ts";
-import { FAQS } from "../lib/faqs.ts";
+import { copyingBlocksMachine } from "../lib/clipboard-client.ts";
+import { FAQ_DATA } from "../lib/faqs.ts";
 
 const REPO = "https://github.com/SeanningTatum/software-factory";
 const TITLE = "SaaS Starter for Cloudflare Workers | Software Factory";
@@ -26,16 +25,6 @@ const DESCRIPTION =
 const SOCIAL_TITLE = "Start every SaaS from a factory";
 const SOCIAL_DESCRIPTION =
   "Ship your idea on production-ready code: sign-in, billing, logging and tests wired in from the first commit, with proven workflows to keep building.";
-
-const FAQ_DATA = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQS.map(([question, answer]) => ({
-    "@type": "Question",
-    name: question,
-    acceptedAnswer: { "@type": "Answer", text: answer },
-  })),
-};
 
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
@@ -73,14 +62,8 @@ const LEDE = "mt-5 max-w-[62ch] text-muted-foreground";
 const SECTION = "pt-[clamp(4.5rem,11vw,9rem)]";
 const LINK = "underline decoration-1 underline-offset-4 hover:text-crate-ink";
 
-const machine = blocksMachine.provide({
-  actors: {
-    writeClipboard: fromPromise(({ input }) => navigator.clipboard.writeText(input.text)),
-  },
-});
-
 function Home() {
-  const [snapshot, send] = useMachine(machine);
+  const [snapshot, send] = useMachine(copyingBlocksMachine);
   const ready = useHydrated();
   const { picked } = snapshot.context;
   const status = snapshot.value satisfies CopyStatus;

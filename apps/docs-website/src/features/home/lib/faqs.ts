@@ -32,3 +32,13 @@ export const FAQS: ReadonlyArray<readonly [question: string, answer: string]> = 
     "Software Factory lets you add or remove a block at any time with create-software-factory add or remove. Adding billing also brings in auth and db, which it needs. Removing a block takes out every file it owns, once no other block still needs it.",
   ],
 ];
+
+export const FAQ_DATA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map(([question, answer]) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  })),
+};
