@@ -4,7 +4,7 @@ import { getSiteKey } from "#/blocks/auth/api/guard.ts";
 import type { Credentials } from "#/blocks/auth/components/credentials.machine.ts";
 import { CredentialsForm } from "#/blocks/auth/components/credentials-form.tsx";
 import { Unverified } from "#/blocks/auth/errors.ts";
-import { signIn } from "#/blocks/auth/lib/auth-client.ts";
+import { signIn } from "#/blocks/auth/lib/credentials-client.ts";
 import { afterSignIn, RedirectSearch, toVerify } from "#/blocks/auth/lib/redirect.ts";
 import {
   Card,

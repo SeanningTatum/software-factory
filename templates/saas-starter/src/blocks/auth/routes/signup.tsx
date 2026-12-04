@@ -4,7 +4,7 @@ import { navFor } from "#/app/nav.ts";
 import { getSiteKey } from "#/blocks/auth/api/guard.ts";
 import type { Credentials } from "#/blocks/auth/components/credentials.machine.ts";
 import { CredentialsForm } from "#/blocks/auth/components/credentials-form.tsx";
-import { signUp } from "#/blocks/auth/lib/auth-client.ts";
+import { signUp } from "#/blocks/auth/lib/credentials-client.ts";
 import { toVerify } from "#/blocks/auth/lib/redirect.ts";
 import {
   Card,
