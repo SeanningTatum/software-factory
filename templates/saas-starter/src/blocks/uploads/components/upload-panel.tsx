@@ -5,17 +5,8 @@ import { fromPromise } from "xstate";
 import { Button } from "#/blocks/ui/components/button.tsx";
 import { Label } from "#/blocks/ui/components/label.tsx";
 import { useHydrated } from "#/blocks/ui/components/use-hydrated.ts";
+import { sendFile } from "../lib/upload-client.ts";
 import { uploadMachine } from "./upload.machine.ts";
-
-const send = async (file: File) => {
-  const form = new FormData();
-  form.set("file", file);
-  const response = await fetch("/api/uploads", { method: "POST", body: form });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { message?: string };
-    return Promise.reject(new Error(body.message ?? "Upload failed"));
-  }
-};
 
 export function UploadPanel() {
   const router = useRouter();
@@ -25,7 +16,7 @@ export function UploadPanel() {
     uploadMachine.provide({
       actors: {
         upload: fromPromise(async ({ input }) => {
-          await send(input);
+          await sendFile(input);
           await router.invalidate();
         }),
       },
