@@ -54,7 +54,7 @@ export interface LintConfig {
 export const defaultFeatureLayout: FeatureLayout = {
   dir: "src/blocks",
   ownDir: "src/features",
-  folders: ["api", "routes", "components", "machines", "lib", "e2e"],
+  folders: ["api", "routes", "components", "hooks", "machines", "lib", "e2e"],
   files: [
     "feature.json",
     "TIMELINE.md",
@@ -71,6 +71,7 @@ export const defaultFeatureLayout: FeatureLayout = {
   required: ["feature.json", "TIMELINE.md"],
   placement: {
     "*.machine.ts": ["components", "machines"],
+    "use-*.ts": ["hooks"],
     "*.spec.ts": ["e2e"],
   },
   lib: "shared",
