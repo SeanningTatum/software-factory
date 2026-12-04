@@ -38,7 +38,14 @@ With `ai`, setup gives each environment an AI Gateway of its own, but `wrangler 
 create one. Make an API token (My Profile → API Tokens) from the "Edit Cloudflare Workers"
 template, add Account → AI Gateway → Edit, and with `db` Account → D1 → Edit, then run
 `CLOUDFLARE_API_TOKEN=… bun run setup`. Without the token setup says so and moves on, and calls go
-through the gateway named `default`, which Cloudflare creates on the first call.
+through the gateway named `default`, which Cloudflare creates on the first call. Each signed-in user
+may make 20 chat calls a minute, so before you open sign-up, set a spend limit or rate limit on the
+gateway in the Cloudflare dashboard (AI Gateway → the gateway → Settings).
+
+`bun run dev` keeps every binding local, including one you marked `"remote": true` in
+`wrangler.jsonc`. `bun run dev:remote` uses remote bindings: it needs `wrangler login`, and with `ai`
+it bills your account for model calls. With `ai`, local dev answers with `AI_MODEL=echo` until you
+set a real model id in `.dev.vars`.
 
 <!-- github:start -->
 
