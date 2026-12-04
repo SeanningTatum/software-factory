@@ -6,7 +6,7 @@ import {
   reportWebVitals,
   sendBrowserEvents,
 } from "#/blocks/analytics/lib/browser.ts";
-import { useConsent } from "./use-consent.ts";
+import { useConsent } from "../hooks/use-consent.ts";
 
 export function AnalyticsTracker() {
   const { granted } = useConsent();

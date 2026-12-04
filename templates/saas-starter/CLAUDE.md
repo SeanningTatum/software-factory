@@ -17,12 +17,14 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
   nothing else. `software-factory-lint` (rule `feature-layout`) allows only this vocabulary inside a
   feature; make only the folders it needs:
   - folders: `api/` (server functions and services), `routes/` (file routes, served from the URL
-    root), `components/` (React, with UI machines beside them), `machines/` (lifecycle machines),
+    root), `components/` (React, with UI machines beside them), `hooks/` (`use-*.ts` hooks; one most
+    features would use starts in `src/blocks/ui/hooks/`), `machines/` (lifecycle machines),
     `lib/` (pure helpers), `e2e/` (Playwright specs);
   - top-level files: `feature.json`, `TIMELINE.md`, `constants.ts`, `schema.ts`, `events.ts`,
     `errors.ts`, `layer.ts`, `nav.ts`, `viewer.ts`, `auth-plugins.ts`, `workflows.ts`, each with an
     optional sibling `*.test.ts`;
-  - `*.machine.ts` only in `components/` or `machines/`, `*.spec.ts` only in `e2e/`;
+  - `*.machine.ts` only in `components/` or `machines/`, `use-*.ts` only in `hooks/`, `*.spec.ts`
+    only in `e2e/`;
   - every feature has `feature.json` and `TIMELINE.md`. To change the list, edit `featureLayout`.
 - `"required": true` ones can't be removed: `observability`, `analytics`, `ui`, `consent`, `home`.
 - Imports (`software-factory-blocks check`): a block or feature imports the kernel, `src/gen/`,

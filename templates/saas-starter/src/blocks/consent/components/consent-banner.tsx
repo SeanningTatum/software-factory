@@ -2,9 +2,9 @@ import { useMachine } from "@xstate/react";
 import type { ReactNode } from "react";
 import { clearAnonIdCookie } from "#/blocks/analytics/lib/browser.ts";
 import { Button } from "#/blocks/ui/components/button.tsx";
+import { ConsentContext } from "../hooks/use-consent.ts";
 import { consentCookie } from "../lib/consent.ts";
 import { type ConsentInput, consentMachine } from "./consent.machine.ts";
-import { ConsentContext } from "./use-consent.ts";
 
 export function ConsentProvider({ input, children }: { input: ConsentInput; children: ReactNode }) {
   const [snapshot, send] = useMachine(

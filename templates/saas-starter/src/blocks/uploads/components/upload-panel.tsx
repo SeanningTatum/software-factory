@@ -4,7 +4,7 @@ import { type ChangeEvent, useId } from "react";
 import { fromPromise } from "xstate";
 import { Button } from "#/blocks/ui/components/button.tsx";
 import { Label } from "#/blocks/ui/components/label.tsx";
-import { useHydrated } from "#/blocks/ui/components/use-hydrated.ts";
+import { useHydrated } from "#/blocks/ui/hooks/use-hydrated.ts";
 import { sendFile } from "../lib/upload-client.ts";
 import { uploadMachine } from "./upload.machine.ts";
 

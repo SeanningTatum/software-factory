@@ -3,7 +3,7 @@ import { type FormEvent, useId } from "react";
 import { Button } from "#/blocks/ui/components/button.tsx";
 import { Input } from "#/blocks/ui/components/input.tsx";
 import { Label } from "#/blocks/ui/components/label.tsx";
-import { useHydrated } from "#/blocks/ui/components/use-hydrated.ts";
+import { useHydrated } from "#/blocks/ui/hooks/use-hydrated.ts";
 import { MAX_MESSAGE_CHARS } from "../constants.ts";
 import { describeStats } from "../lib/stream.ts";
 import { asking } from "./asking.ts";
