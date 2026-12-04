@@ -69,7 +69,8 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
 - Every flow a user can see, and every lifecycle, is an XState machine in a tested `*.machine.ts`;
   UI ones sit in `components/` with `e2e/<name>.paths.spec.ts`. Code beside a machine derives its
   event types (`derived-machine-types`). A `.tsx` holds one component, no class, no inline handler
-  (`one-component-per-file`, `class-placement`, `no-inline-handler`).
+  and no helper, hook or actor beside the component: those get a tested `.ts` of their own
+  (`one-component-per-file`, `class-placement`, `no-inline-handler`, `no-component-helper`).
 - New user-visible outcomes get an analytics event in the feature's `events.ts`, which also exports
   `metric`, its success measure and the events behind it (a test checks both); no personal data.
 - Every source file in `src/app`, `src/blocks` and `src/features` has a sibling `*.test.ts` unless `software-factory-lint.json`
