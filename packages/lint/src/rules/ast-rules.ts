@@ -281,6 +281,7 @@ export const noComponentHelper: Rule = {
       const name = declared(s, source);
       if (components.has(name) || name === "Route" || !holdsFunction(s)) return [];
       if (ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)) return [];
+      if (ts.isModuleDeclaration(s)) return []; // `declare global` / `declare module` hold types only
       return [
         {
           line: lineOf(source, s),

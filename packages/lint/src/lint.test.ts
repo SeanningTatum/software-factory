@@ -254,6 +254,7 @@ describe("lint", () => {
       "const asking = fromCallback(({ sendBack }) => sendBack({ type: 'DONE' }));",
       'export const Route = createFileRoute("/x")({ loader: () => 1, component: Page });',
       "function Page(props: Props) { return <div>{LABELS.user}</div>; }",
+      "declare global { interface Window { ping: () => void } }",
     ].join("\n");
     const root = project({
       "src/core/page.tsx": page,
