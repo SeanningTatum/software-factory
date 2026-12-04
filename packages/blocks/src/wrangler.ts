@@ -47,7 +47,9 @@ type Section =
   | "analytics_engine_datasets"
   | "send_email";
 
-const sectionOf: Record<Binding["type"], Section> = {
+type ListBinding = Exclude<Binding, { type: "ai" }>;
+
+const sectionOf: Record<ListBinding["type"], Section> = {
   d1: "d1_databases",
   kv: "kv_namespaces",
   r2: "r2_buckets",
@@ -68,7 +70,7 @@ export const resourceName = (template: string, project: string, env: EnvName) =>
     .replaceAll("{suffix}", env === "staging" ? "-staging" : "");
 
 /** The entry wrangler wants for a binding. `existing` keeps ids that setup already filled in. */
-const entryFor = (binding: Binding, project: string, env: EnvName, existing?: Entry): Entry => {
+const entryFor = (binding: ListBinding, project: string, env: EnvName, existing?: Entry): Entry => {
   switch (binding.type) {
     case "d1":
       return {
@@ -154,7 +156,7 @@ const upsert = (
   text: string,
   path: ReadonlyArray<string>,
   section: Section,
-  binding: Binding,
+  binding: ListBinding,
   project: string,
   env: EnvName,
 ) => {
@@ -183,7 +185,9 @@ const patchSection = (
 ) => {
   let out = text;
   const path = [...scope.path, section];
-  const wanted = want.bindings.filter((b) => sectionOf[b.type] === section);
+  const wanted = want.bindings.filter(
+    (b): b is ListBinding => b.type !== "ai" && sectionOf[b.type] === section,
+  );
   const entries = () => (at(parseWrangler(out), path) as Array<Entry> | undefined) ?? [];
   const existed = at(parseWrangler(out), scope.path)?.[section] !== undefined;
   // Drop what the tool added and no longer wants, from the end so earlier indexes hold.
@@ -195,6 +199,22 @@ const patchSection = (
   }
   for (const binding of wanted) out = upsert(out, path, section, binding, want.project, scope.env);
   return existed && !entries().length ? write(out, path, undefined) : out;
+};
+
+/** Wrangler's `ai` is one object, not a list: `{ "binding": "AI" }`. */
+const patchAi = (text: string, scope: (typeof scopes)[number], want: Wanted) => {
+  const path = [...scope.path, "ai"];
+  const wanted = want.bindings.find((b) => b.type === "ai");
+  const current = at(parseWrangler(text), path)?.binding;
+  if (wanted) {
+    if (current === wanted.binding) return text;
+    if (current !== undefined && !want.dropBinding.has(String(current)))
+      throw new Error(
+        `${WRANGLER_FILE}: the project's own ai binding ${String(current)} clashes with the ${wanted.binding} binding a block needs. Wrangler allows one ai binding: rename yours to ${wanted.binding} or remove the block; nothing was changed.`,
+      );
+    return write(text, [...path, "binding"], wanted.binding);
+  }
+  return want.dropBinding.has(String(current)) ? write(text, path, undefined) : text;
 };
 
 const patchVars = (text: string, scope: (typeof scopes)[number], want: Wanted) => {
@@ -236,6 +256,7 @@ export const patchWrangler = (text: string, patch: WranglerPatch): WranglerResul
   let out = text;
   for (const scope of scopes) {
     for (const section of sections) out = patchSection(out, scope, section, want);
+    out = patchAi(out, scope, want);
     out = patchVars(out, scope, want);
   }
   return {

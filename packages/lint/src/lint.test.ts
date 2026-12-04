@@ -238,9 +238,36 @@ describe("lint", () => {
       'export const Route = createFileRoute("/")({ component: List });',
     ].join("\n");
     const root = project({ "src/core/list.tsx": body, "src/core/list.test.tsx": body });
-    expect(lint(root).map((f) => `${f.file}:${f.rule}:${f.line}`)).toEqual([
+    const found = lint(root).filter((f) => f.rule === "one-component-per-file");
+    expect(found.map((f) => `${f.file}:${f.rule}:${f.line}`)).toEqual([
       "src/core/list.tsx:one-component-per-file:3",
     ]);
+  });
+
+  test("reports a helper, hook or actor beside a component, and leaves data, types and Route alone", () => {
+    const page = [
+      'import { send } from "./send.ts";',
+      "type Props = { onDone: () => void };",
+      'const LABELS = { user: "You" } as const;',
+      "const post = async (file: File) => fetch('/x', { body: file });",
+      "function total(sizes: Array<number>) { return sizes.length; }",
+      "const asking = fromCallback(({ sendBack }) => sendBack({ type: 'DONE' }));",
+      'export const Route = createFileRoute("/x")({ loader: () => 1, component: Page });',
+      "function Page(props: Props) { return <div>{LABELS.user}</div>; }",
+      "declare global { interface Window { ping: () => void } }",
+    ].join("\n");
+    const root = project({
+      "src/core/page.tsx": page,
+      "src/core/page.test.tsx": page,
+      "src/router.tsx": "const nonce = () => 1;\nexport function getRouter() { return nonce(); }",
+    });
+    const found = lint(root).filter((f) => f.rule === "no-component-helper");
+    expect(found.map((f) => `${f.file}:${f.line}`)).toEqual([
+      "src/core/page.tsx:4",
+      "src/core/page.tsx:5",
+      "src/core/page.tsx:6",
+    ]);
+    expect(found[0]?.message).toContain("post holds a function");
   });
 
   test("reports classes in React files or inside functions, not at the top of a .ts module", () => {

@@ -58,6 +58,7 @@ stateDiagram-v2
 
 <!-- Newest first, one line each: - YYYY-MM-DD — <what changed>. (<commit sha or PR URL>) -->
 
+- 2026-12-04 — The FAQ data for search engines moved to `lib/faqs.ts` and the clipboard machine to `lib/clipboard-client.ts`, so the home route holds only its component and `Route` (rule `no-component-helper`).
 - 2026-11-30 — The home page names what it is for search (a SaaS starter for Cloudflare Workers) in its title, description, social tags and structured data, and gains three sections: how people start today, the Claude Code harness, and questions.
 - 2026-11-30 — Imports of shipped blocks now point at `src/blocks/`; this feature stays in `src/features/`.
 - 2026-11-28 — On wide screens the film runs past the text column, up to a 100rem hero, so it is not cramped; the text still lines up with the nav.

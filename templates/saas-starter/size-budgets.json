@@ -2,6 +2,7 @@
   "routes": {
     "/": { "budget": 180, "now": 161.7 },
     "/billing": { "budget": 195, "now": 175.7 },
+    "/chat": { "budget": 185, "now": 165.0 },
     "/dashboard": { "budget": 195, "now": 173.6 },
     "/forgot-password": { "budget": 195, "now": 175.2 },
     "/login": { "budget": 195, "now": 175.5 },

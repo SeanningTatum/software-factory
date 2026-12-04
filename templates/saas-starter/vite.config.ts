@@ -7,7 +7,12 @@ import { defineConfig } from "vite";
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      // A remote binding (Workers AI) needs a Cloudflare login and bills the account, so dev and
+      // CI leave them off. `bun run dev:remote` turns them on.
+      remoteBindings: process.env.REMOTE_BINDINGS === "1",
+    }),
     tailwindcss(),
     tanstackStart({
       router: {

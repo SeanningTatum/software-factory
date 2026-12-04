@@ -7,7 +7,7 @@ Better Auth with email and password, sessions in D1, rate-limited sign-in and si
 
 - Kind: block, optional; `software-factory-blocks remove auth` takes it out
 - Depends on: [db](../db/TIMELINE.md)
-- Used by: [auth-email](../auth-email/TIMELINE.md), [billing](../billing/TIMELINE.md), [uploads](../uploads/TIMELINE.md)
+- Used by: [ai](../ai/TIMELINE.md), [auth-email](../auth-email/TIMELINE.md), [billing](../billing/TIMELINE.md), [uploads](../uploads/TIMELINE.md)
 - Bindings: `AUTH_LIMITER` (ratelimit)
 - Vars: `APP_URL` (required), `TRUSTED_ORIGINS`, `TURNSTILE_SITE_KEY`
 - Secrets: `BETTER_AUTH_SECRET` (required), `TURNSTILE_SECRET_KEY`

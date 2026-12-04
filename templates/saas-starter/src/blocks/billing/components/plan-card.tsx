@@ -10,34 +10,16 @@ import {
   CardTitle,
 } from "#/blocks/ui/components/card.tsx";
 import type { BillingState } from "../api/billing-service.ts";
-import { billingClient } from "../lib/billing-client.ts";
-import { type CheckoutAction, checkoutMachine } from "./checkout.machine.ts";
+import { redirectToStripe } from "../lib/billing-client.ts";
+import { planSummary } from "../lib/plan-summary.ts";
+import { checkoutMachine } from "./checkout.machine.ts";
 import { PlanActions } from "./plan-actions.tsx";
-
-const redirect = async (action: CheckoutAction) => {
-  const base = window.location.origin;
-  const result =
-    action.kind === "upgrade"
-      ? await billingClient.subscription.upgrade({
-          plan: action.plan,
-          successUrl: `${base}/billing?checkout=success`,
-          cancelUrl: `${base}/billing`,
-        })
-      : await billingClient.subscription.billingPortal({ returnUrl: `${base}/billing` });
-  if (result.error)
-    return Promise.reject(new Error(result.error.message ?? "Stripe is unavailable"));
-};
-
-const summary = (state: BillingState) => {
-  if (state.status === "past_due" || state.status === "unpaid")
-    return "Your last payment failed. Update your card to keep access.";
-  if (state.cancelAtPeriodEnd) return "Your subscription ends at the close of this period.";
-  return state.entitled ? "Thanks for subscribing." : "Upgrade when you're ready.";
-};
 
 export function PlanCard({ state }: { state: BillingState }) {
   const [snapshot, send] = useMachine(
-    checkoutMachine.provide({ actors: { redirect: fromPromise(({ input }) => redirect(input)) } }),
+    checkoutMachine.provide({
+      actors: { redirect: fromPromise(({ input }) => redirectToStripe(input)) },
+    }),
   );
   const busy = snapshot.matches("redirecting") || snapshot.status === "done";
   const retry = () => send({ type: "RETRY" });
@@ -47,7 +29,7 @@ export function PlanCard({ state }: { state: BillingState }) {
     <Card>
       <CardHeader>
         <CardTitle>Your plan: {state.entitled ? state.plan : "Free"}</CardTitle>
-        <CardDescription>{summary(state)}</CardDescription>
+        <CardDescription>{planSummary(state)}</CardDescription>
       </CardHeader>
       {!state.configured && (
         <CardContent>

@@ -18,6 +18,7 @@ puts one in, with the blocks it needs; `remove <block>` takes it out.
 | [`auth-email`](/docs/blocks/auth-email) | What auth does with email, through Better Auth's emailOTP plugin: a code to verify the address at sign-up, to reset a password, and to sign in without one. |
 | [`billing`](/docs/blocks/billing) | Stripe subscriptions through Better Auth's Stripe plugin: checkout, customer portal and webhooks. |
 | [`uploads`](/docs/blocks/uploads) | Per-user file uploads to R2 with size, type and magic-byte checks, a rate limit and an upload state machine. |
+| [`ai`](/docs/blocks/ai) | Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page. |
 | [`workflows`](/docs/blocks/workflows) | The pieces a feature builds a durable Cloudflare Workflow from: an entrypoint whose steps are Effects, step tracing, and a client that starts one run per id. |
 
 ## In every project

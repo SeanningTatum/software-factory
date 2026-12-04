@@ -3,6 +3,7 @@ import { Layer } from "effect";
 import { layer as analytics } from "../blocks/analytics/layer.ts";
 import { layer as db } from "../blocks/db/layer.ts";
 import { layer as auth } from "../blocks/auth/layer.ts";
+import { layer as ai } from "../blocks/ai/layer.ts";
 import { layer as email } from "../blocks/email/layer.ts";
 import { layer as billing } from "../blocks/billing/layer.ts";
 import { layer as kv } from "../blocks/kv/layer.ts";
@@ -10,4 +11,4 @@ import { layer as onboarding } from "../features/onboarding/layer.ts";
 import { layer as uploads } from "../blocks/uploads/layer.ts";
 
 /** Every enabled feature's services, each provided with the features before it. */
-export const FeaturesLayer = uploads.pipe(Layer.provideMerge(onboarding.pipe(Layer.provideMerge(kv.pipe(Layer.provideMerge(billing.pipe(Layer.provideMerge(email.pipe(Layer.provideMerge(auth.pipe(Layer.provideMerge(db.pipe(Layer.provideMerge(analytics))))))))))))));
+export const FeaturesLayer = uploads.pipe(Layer.provideMerge(onboarding.pipe(Layer.provideMerge(kv.pipe(Layer.provideMerge(billing.pipe(Layer.provideMerge(email.pipe(Layer.provideMerge(ai.pipe(Layer.provideMerge(auth.pipe(Layer.provideMerge(db.pipe(Layer.provideMerge(analytics))))))))))))))));

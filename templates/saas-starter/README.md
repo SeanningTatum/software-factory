@@ -34,6 +34,19 @@ bun run deploy:staging               # by hand
 bun run deploy
 ```
 
+With `ai`, setup gives each environment an AI Gateway of its own, but `wrangler login` may not
+create one. Make an API token (My Profile → API Tokens) from the "Edit Cloudflare Workers"
+template, add Account → AI Gateway → Edit, and with `db` Account → D1 → Edit, then run
+`CLOUDFLARE_API_TOKEN=… bun run setup`. Without the token setup says so and moves on, and calls go
+through the gateway named `default`, which Cloudflare creates on the first call. Each signed-in user
+may make 20 chat calls a minute, so before you open sign-up, set a spend limit or rate limit on the
+gateway in the Cloudflare dashboard (AI Gateway → the gateway → Settings).
+
+`bun run dev` keeps every binding local, including one you marked `"remote": true` in
+`wrangler.jsonc`. `bun run dev:remote` uses remote bindings: it needs `wrangler login`, and with `ai`
+it bills your account for model calls. With `ai`, local dev answers with `AI_MODEL=echo` until you
+set a real model id in `.dev.vars`.
+
 <!-- github:start -->
 
 Two branches deploy. `staging` is the default branch, and a push to it deploys staging.
@@ -65,7 +78,7 @@ src/
   app/                   the kernel: runtime, request, env, errors, middleware
   blocks/                what the factory ships; `add` and `remove` change it
     <name>/              a block: db, kv, email, email-templates, observability, analytics, ui, consent,
-                         auth, auth-email, billing, uploads, workflows
+                         auth, auth-email, billing, uploads, ai, workflows
     lib/                 shared pure helpers, such as outsideCall and binding
   features/<name>/       your own features, starting with home and onboarding
   gen/                   made by `bun run blocks:sync`; never edit
@@ -78,7 +91,7 @@ factory ships; your own product features go in `src/features/`. Nothing in `src/
 
 Each feature or module lives in its own folder and nothing else. `observability`, `analytics`,
 `ui`, `consent` and `home` are required and always on. `db`, `kv`, `email`, `auth`, `billing`,
-`uploads`, `workflows` and the `onboarding` feature are optional and come and go, wherever they
+`uploads`, `ai`, `workflows` and the `onboarding` feature are optional and come and go, wherever they
 live; `auth-email` is on whenever `auth` and `email` both are, and `email-templates` whenever
 `email` is. A feature's `routes/` folder is
 served from the URL root, so

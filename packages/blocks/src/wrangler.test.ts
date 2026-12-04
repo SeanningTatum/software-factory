@@ -67,6 +67,43 @@ describe("send_email", () => {
   });
 });
 
+describe("ai", () => {
+  const ai: BlockManifest = {
+    name: "ai",
+    title: "AI",
+    description: "ai",
+    requires: [],
+    bindings: [{ type: "ai", binding: "AI" }],
+  };
+
+  test("is written as one object in both environments, and leaves when the block does", () => {
+    const patch = { project: "acme", manifests: new Map([["ai", ai]]), previouslyManaged: none };
+    const { text, managed } = patchWrangler("{}", patch);
+    expect(parse(text).ai).toEqual({ binding: "AI" });
+    expect(parse(text).env.staging.ai).toEqual({ binding: "AI" });
+    expect(patchWrangler(text, patch).text).toBe(text);
+    const gone = patchWrangler(text, {
+      project: "acme",
+      manifests: new Map(),
+      previouslyManaged: managed,
+    }).text;
+    expect(parse(gone).ai).toBeUndefined();
+    expect(parse(gone).env.staging.ai).toBeUndefined();
+  });
+
+  test("keeps an ai binding the project made itself", () => {
+    const own = '{ "ai": { "binding": "MODELS" } }';
+    const patch = { project: "acme", manifests: new Map(), previouslyManaged: none };
+    expect(parse(patchWrangler(own, patch).text).ai).toEqual({ binding: "MODELS" });
+  });
+
+  test("refuses to rename an ai binding the project made itself", () => {
+    const own = '{ "ai": { "binding": "MODELS" } }';
+    const patch = { project: "acme", manifests: new Map([["ai", ai]]), previouslyManaged: none };
+    expect(() => patchWrangler(own, patch)).toThrow(/MODELS.*AI|AI.*MODELS/);
+  });
+});
+
 describe("patchWrangler", () => {
   test("adds bindings for production and staging and keeps hand-made ones", () => {
     const { text, managed } = patchWrangler(base, {

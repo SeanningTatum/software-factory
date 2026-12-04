@@ -24,7 +24,7 @@ that builds projects from it.
   template's placeholder SaaS.
 - **A block is what the factory ships; a feature is a project's own.** Blocks live in
   `src/blocks/<name>/` (`db`, `kv`, `email`, `email-templates`, `observability`, `analytics`, `ui`,
-  `consent`, `auth`, `auth-email`, `billing`, `uploads`, `workflows`), shared pure helpers in
+  `consent`, `auth`, `auth-email`, `billing`, `uploads`, `ai`, `workflows`), shared pure helpers in
   `src/blocks/shared/`. Features live in `src/features/<name>/`; the template ships `home` there, the
   page a project rewrites first, and `onboarding`, an optional one that shows a feature built on
   the `workflows` block.
@@ -34,7 +34,7 @@ that builds projects from it.
   in `files`. Names are unique across both; tools find the folder from the name. The kernel
   is `src/app/`. Shared wiring is generated into `src/gen/` by `software-factory-blocks sync`; never
   hand-edit it. Required ones (`"required": true`: `observability`, `analytics`, `ui`, `consent`,
-  `home`) can't be removed; `db`, `kv`, `email`, `auth`, `billing`, `workflows`, `uploads` and
+  `home`) can't be removed; `db`, `kv`, `email`, `auth`, `billing`, `workflows`, `uploads`, `ai` and
   `onboarding` can. An `"auto": true` one (`auth-email`, `email-templates`) is never chosen: it is
   on exactly when everything it requires is, and leaves with any of them.
 - **Read `FEATURES.md` and the feature's `TIMELINE.md` first, and add no lines to it.** The template

@@ -2,6 +2,7 @@
 import type * as analyticsErrors from "../blocks/analytics/errors.ts";
 import type * as dbErrors from "../blocks/db/errors.ts";
 import type * as authErrors from "../blocks/auth/errors.ts";
+import type * as aiErrors from "../blocks/ai/errors.ts";
 import type * as emailErrors from "../blocks/email/errors.ts";
 import type * as kvErrors from "../blocks/kv/errors.ts";
 import type * as workflowsErrors from "../blocks/workflows/errors.ts";
@@ -9,17 +10,19 @@ import type * as uploadsErrors from "../blocks/uploads/errors.ts";
 import { errorStatus as analyticsErrorStatus } from "../blocks/analytics/errors.ts";
 import { errorStatus as dbErrorStatus } from "../blocks/db/errors.ts";
 import { errorStatus as authErrorStatus } from "../blocks/auth/errors.ts";
+import { errorStatus as aiErrorStatus } from "../blocks/ai/errors.ts";
 import { errorStatus as emailErrorStatus } from "../blocks/email/errors.ts";
 import { errorStatus as kvErrorStatus } from "../blocks/kv/errors.ts";
 import { errorStatus as workflowsErrorStatus } from "../blocks/workflows/errors.ts";
 import { errorStatus as uploadsErrorStatus } from "../blocks/uploads/errors.ts";
 
-export type FeatureError = analyticsErrors.Errors | dbErrors.Errors | authErrors.Errors | emailErrors.Errors | kvErrors.Errors | workflowsErrors.Errors | uploadsErrors.Errors;
+export type FeatureError = analyticsErrors.Errors | dbErrors.Errors | authErrors.Errors | aiErrors.Errors | emailErrors.Errors | kvErrors.Errors | workflowsErrors.Errors | uploadsErrors.Errors;
 
 export const featureErrorStatus = {
   ...analyticsErrorStatus,
   ...dbErrorStatus,
   ...authErrorStatus,
+  ...aiErrorStatus,
   ...emailErrorStatus,
   ...kvErrorStatus,
   ...workflowsErrorStatus,

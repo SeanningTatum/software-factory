@@ -1,0 +1,47 @@
+---
+title: AI
+description: "Workers AI behind an Effect Ai service, with every call sent through an AI Gateway, a rate-limited chat endpoint and a sample chat page."
+---
+
+## Add it
+
+```bash
+create-software-factory add ai
+```
+
+It needs [`auth`](/docs/blocks/auth), which `add` installs with it.
+
+## What you get
+
+- An `Ai` service over the Workers AI binding. `ai.stream(messages)` returns the reply piece by piece.
+- `POST /api/ai/chat` for signed-in users, limited to 20 calls a minute each. It streams the
+  answer, the model's reasoning when it has any, and the token counts.
+- `/chat`, a sample page built from `ChatPanel` and a tested state machine. Under each reply it
+  shows the model, tokens in and out, the time to the first word and the total time.
+
+## Settings
+
+| Name | What it is | Default |
+| --- | --- | --- |
+| `AI_MODEL` | A Workers AI text model id, or `echo` to answer without a model. | `@cf/google/gemma-4-26b-a4b-it` |
+| `AI_GATEWAY_ID` | The AI Gateway every call goes through. | set by `setup` |
+
+`bun run setup` creates one AI Gateway for each environment, named for the project
+(`my-saas` and `my-saas-staging`), and writes its id to `AI_GATEWAY_ID`. To use a gateway you
+already have, pass `--var AI_GATEWAY_ID=its-id`.
+
+`wrangler login` has no permission for AI Gateway, so setup can create one only when
+`CLOUDFLARE_API_TOKEN` holds an API token with **AI Gateway: Edit**. Without it, setup says so
+and moves on. Until a gateway of your own is recorded, calls go through the gateway named
+`default`, which Cloudflare creates on the first call. Open AI Gateway in the
+Cloudflare dashboard to read the logs or turn on caching and spend limits.
+
+## Run it locally
+
+Workers AI has no local stand-in: a call needs a Cloudflare login and bills your account. So
+`.dev.vars` starts with `AI_MODEL=echo`, which repeats your message back. To talk to a real model,
+set `AI_MODEL` in `.dev.vars` to a model id, then:
+
+```bash
+bun run dev:remote
+```
