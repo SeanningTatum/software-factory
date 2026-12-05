@@ -108,7 +108,7 @@ export const projectName = (root: string): string | undefined => {
 const bindingsOf = (root: string): Array<Binding> =>
   (readdirSync(join(root, "src"), { recursive: true }) as Array<string>)
     .filter((path) => basename(path) === "feature.json")
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .flatMap(
       (path) =>
         (JSON.parse(readFileSync(join(root, "src", path), "utf8")) as { bindings?: Array<Binding> })
