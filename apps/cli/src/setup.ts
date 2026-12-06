@@ -264,7 +264,8 @@ const createGateway = async (wrangler: Wrangler, options: ProvisionOptions, id: 
     );
   const found = await fetcher(`${url}/${encodeURIComponent(id)}`, { headers: authorization });
   if (found.ok) return true;
-  if (found.status === 401 || found.status === 403) return false;
+  // 400 is Cloudflare's answer to a token of the wrong shape, as one cut short in a paste.
+  if ([400, 401, 403].includes(found.status)) return false;
   if (found.status !== 404) throw await fail("Looking up", found);
   const created = await fetcher(url, {
     method: "POST",
@@ -305,12 +306,13 @@ const provisionGateway = async (
     options.log(`AI Gateway ${id} (${env}): ready`);
     return withVars(text, env, { [key]: id });
   }
+  const typed = options.gatewayToken !== undefined;
   const fix = "run setup again with CLOUDFLARE_API_TOKEN set to a token that has AI Gateway Edit";
   // Only the gateway named default is made by Cloudflare itself, so a chosen id must already exist.
   options.log(
     chosen
-      ? `AI Gateway ${id} (${env}): could not be created or checked with this login. It must already exist in the account, or every model call here fails. To check or create it, ${fix}, or create it in the Cloudflare dashboard (AI > AI Gateway).`
-      : `AI Gateway ${id} (${env}): not created. \`wrangler login\` can't create one; ${fix}. Until then calls go through the gateway named default.`,
+      ? `AI Gateway ${id} (${env}): could not be created or checked with ${typed ? "the token you gave" : "this login"}. It must already exist in the account, or every model call here fails. To check or create it, ${fix}, or create it in the Cloudflare dashboard (AI > AI Gateway).`
+      : `AI Gateway ${id} (${env}): not created. ${typed ? "Cloudflare refused the token you gave" : "`wrangler login` can't create one"}; ${fix}. Until then calls go through the gateway named default.`,
   );
   return text;
 };

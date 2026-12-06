@@ -267,6 +267,19 @@ describe("provision with ai", () => {
     expect(said).not.toContain("tok-123");
   });
 
+  test("a typed token of the wrong shape or without the permission is skipped and named as the cause", async () => {
+    for (const status of [400, 403]) {
+      const refused = () => new Response("no", { status });
+      const { sent, logged, json } = await run(project(["ai"]), refused, {}, "typed-456");
+      expect(sent.map((s) => s.method)).toEqual(["GET", "GET"]);
+      expect(json.vars.AI_GATEWAY_ID).toBe("");
+      const said = logged.join(" ");
+      expect(said).toContain("refused the token you gave");
+      expect(said).not.toContain("wrangler login");
+      expect(said).not.toContain("typed-456");
+    }
+  });
+
   test("a refused POST is treated like a refused GET", async () => {
     const { json } = await run(project(["ai"]), (m) =>
       m === "GET" ? new Response("", { status: 404 }) : new Response("no", { status: 403 }),
