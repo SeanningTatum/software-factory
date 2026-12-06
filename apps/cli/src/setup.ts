@@ -251,9 +251,10 @@ const apiToken = (wrangler: Wrangler): string | undefined => {
  * account's own calls let in. Returns whether the gateway is there: `wrangler login` has no scope for
  * AI Gateway, so without an API token that may edit it Cloudflare refuses.
  */
-const createGateway = async (wrangler: Wrangler, fetcher: typeof fetch, id: string) => {
+const createGateway = async (wrangler: Wrangler, options: ProvisionOptions, id: string) => {
+  const fetcher = options.fetch ?? fetch;
   const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? accountId(wrangler);
-  const token = apiToken(wrangler);
+  const token = options.gatewayToken ?? apiToken(wrangler);
   if (!account || !token) return false;
   const url = `${CLOUDFLARE_API}/accounts/${account}/ai-gateway/gateways`;
   const authorization = { authorization: `Bearer ${token}` };
@@ -300,7 +301,7 @@ const provisionGateway = async (
   const id =
     options.vars[key] ??
     (isBlank(current) ? resourceName(binding.gateway.name, project, env) : String(current));
-  if (await createGateway(wrangler, options.fetch ?? fetch, id)) {
+  if (await createGateway(wrangler, options, id)) {
     options.log(`AI Gateway ${id} (${env}): ready`);
     return withVars(text, env, { [key]: id });
   }
@@ -326,7 +327,13 @@ export interface ProvisionOptions {
   readonly log: (line: string) => void;
   /** Cloudflare's API, for what wrangler has no command for. Tests pass their own. */
   readonly fetch?: typeof fetch;
+  /** A token that may edit AI Gateway, used for that call alone in place of wrangler's own. */
+  readonly gatewayToken?: string;
 }
+
+/** Whether a block here wants a gateway of its own, which `wrangler login` cannot create. */
+export const wantsGateway = (root: string) =>
+  enabled(root).some((m) => (m.bindings ?? []).some((b) => b.type === "ai" && b.gateway));
 
 /** Creates one binding's resource when it is missing, and returns wrangler.jsonc with its id. */
 const provisionBinding = (

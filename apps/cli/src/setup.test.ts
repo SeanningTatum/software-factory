@@ -185,12 +185,18 @@ describe("provision with ai", () => {
       return fakeWrangler().wrangler(args);
     };
   type Reply = (method: string) => Response;
-  const run = async (dir: string, respond: Reply, vars: Record<string, string> = {}) => {
+  const run = async (
+    dir: string,
+    respond: Reply,
+    vars: Record<string, string> = {},
+    gatewayToken?: string,
+  ) => {
     const sent: Array<{ method: string; url: string; id?: string; auth: string | null }> = [];
     const logged: Array<string> = [];
     await provision(dir, loggedIn([]), {
       envs: ["production", "staging"],
       vars,
+      gatewayToken,
       secretValue: async () => undefined,
       log: (line) => logged.push(line),
       fetch: (async (url: string, init: RequestInit) => {
@@ -226,6 +232,13 @@ describe("provision with ai", () => {
     expect(json.vars.AI_GATEWAY_ID).toBe("saas-starter");
     expect(json.env.staging.vars.AI_GATEWAY_ID).toBe("saas-starter-staging");
     expect(logged.join(" ")).not.toContain("tok-123");
+  });
+
+  test("a token typed for the gateway is sent in place of wrangler's own, and never logged", async () => {
+    const { sent, logged } = await run(project(["ai"]), missing, {}, "typed-456");
+    expect(sent).toHaveLength(4);
+    expect(sent.every((s) => s.auth === "Bearer typed-456")).toBe(true);
+    expect(logged.join(" ")).not.toContain("typed-456");
   });
 
   test("a gateway that is already there is found with one GET and no POST, and its id is recorded", async () => {
