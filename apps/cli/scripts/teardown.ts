@@ -9,18 +9,16 @@
  *   bun run teardown ../my-app --keep     leave the folder
  *   bun run teardown ../my-app --yes      ask nothing
  */
-import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import {
   type Binding,
   type EnvName,
   envNames,
-  loadManifests,
   PLACEHOLDER_D1_ID,
   PLACEHOLDER_KV_ID,
   readBinding,
-  readProject,
   resourceName,
   WRANGLER_FILE,
 } from "@seanningtatum/software-factory-blocks";
@@ -92,12 +90,37 @@ const resourceSteps = (b: Binding, text: string, env: EnvName, project: string):
   return [];
 };
 
+/** A project made before the rename keeps its file under the old name. */
+const PROJECT_FILES = ["software-factory.json", "cf-saas.json"];
+
+/** The project's name from its project file, or undefined when the folder is not a project. */
+export const projectName = (root: string): string | undefined => {
+  const file = PROJECT_FILES.find((name) => existsSync(join(root, name)));
+  return file
+    ? (JSON.parse(readFileSync(join(root, file), "utf8")) as { name: string }).name
+    : undefined;
+};
+
+/**
+ * Every feature.json's bindings, at any depth under src: an older project keeps some in
+ * `src/features/core/`, and a database missed here is never deleted.
+ */
+const bindingsOf = (root: string): Array<Binding> =>
+  (readdirSync(join(root, "src"), { recursive: true }) as Array<string>)
+    .filter((path) => basename(path) === "feature.json")
+    .sort((a, b) => a.localeCompare(b))
+    .flatMap(
+      (path) =>
+        (JSON.parse(readFileSync(join(root, "src", path), "utf8")) as { bindings?: Array<Binding> })
+          .bindings ?? [],
+    );
+
 /** Every delete, in order: Workers first, so nothing still holds the resources below them. */
 export const teardownPlan = (root: string, repository: string | undefined): Array<Step> => {
-  const project = readProject(root).name;
+  const project = projectName(root) ?? "";
   const text = readFileSync(join(root, WRANGLER_FILE), "utf8");
   const worker = (parse(text) as { name: string }).name;
-  const bindings = [...loadManifests(root).values()].flatMap((m) => m.bindings ?? []);
+  const bindings = bindingsOf(root);
   const workers = envNames.map((env) => {
     const name = env === "production" ? worker : `${worker}-${env}`;
     return wrangler(`Worker ${name}`, "delete", name, "--force");
@@ -175,8 +198,9 @@ const main = async () => {
     process.env.INIT_CWD ?? process.cwd(),
     dirArg ?? join(repo, "../software-factory-try"),
   );
-  if (!existsSync(join(root, "software-factory.json")))
-    throw new Error(`${root} is not a project made by the CLI (no software-factory.json).`);
+  const name = projectName(root);
+  if (name === undefined)
+    throw new Error(`${root} is not a project made by the CLI (no ${PROJECT_FILES.join(" or ")}).`);
   // The template and the docs site have software-factory.json too, and the docs site is live.
   const inRepo = relative(realpathSync(repo), realpathSync(root));
   if (!inRepo.startsWith("..") && !isAbsolute(inRepo))
@@ -188,7 +212,7 @@ const main = async () => {
   console.log(`Cloudflare account: ${cloudflareAccounts(root)}`);
   console.log(`This deletes, for good:\n${steps.map((s) => `  ${s.label}`).join("\n")}`);
   console.log(keep ? `  (the folder ${root} stays)` : `  the folder ${root}`);
-  if (!argv.includes("--yes")) await confirm(readProject(root).name);
+  if (!argv.includes("--yes")) await confirm(name);
 
   if (!runSteps(root, steps)) {
     // wrangler.jsonc holds the ids a second run needs, so a failed run keeps the folder.

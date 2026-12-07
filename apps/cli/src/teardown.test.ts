@@ -1,9 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { envNames, setBindingField, WRANGLER_FILE } from "@seanningtatum/software-factory-blocks";
-import { isGone, lastWords, ownRepository, teardownPlan } from "../scripts/teardown.ts";
+import {
+  isGone,
+  lastWords,
+  ownRepository,
+  projectName,
+  teardownPlan,
+} from "../scripts/teardown.ts";
 import type { Cli } from "./github.ts";
 
 const TEMPLATE = join(import.meta.dirname, "../../../templates/saas-starter");
@@ -57,6 +71,21 @@ describe("teardown", () => {
       "workflows delete saas-starter-onboarding-staging",
     ]);
     expect(args.at(-1)).toBe("repo delete someone/my-app --yes");
+  });
+
+  test("reads a project made before the rename: cf-saas.json, and features under core/", () => {
+    const dir = provisioned();
+    renameSync(join(dir, "software-factory.json"), join(dir, "cf-saas.json"));
+    mkdirSync(join(dir, "src/features/core"), { recursive: true });
+    renameSync(join(dir, "src/blocks/db"), join(dir, "src/features/core/db"));
+    expect(projectName(dir)).toBe("saas-starter");
+    const args = teardownPlan(dir, undefined).map((s) => s.args.join(" "));
+    expect(args.filter((a) => a.startsWith("d1"))).toEqual([
+      "d1 delete saas-starter-db -y",
+      "d1 delete saas-starter-db-staging -y --env staging",
+    ]);
+    expect(args.filter((a) => a.startsWith("kv"))).toHaveLength(2);
+    expect(projectName(mkdtempSync(join(tmpdir(), "empty-")))).toBeUndefined();
   });
 
   test("leaves alone what setup never made: a placeholder id is not a database", () => {

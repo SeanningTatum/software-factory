@@ -9,6 +9,7 @@ const PURPOSE: Readonly<Record<string, string>> = {
   api: "server functions and services",
   routes: "file routes",
   components: "React, with UI machines beside them",
+  hooks: "React hooks; one most features would use goes in the ui block's",
   machines: "lifecycle machines",
   lib: "pure helpers",
   e2e: "Playwright specs",

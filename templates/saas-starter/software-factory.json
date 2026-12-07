@@ -3,6 +3,8 @@
   "template": "saas-starter",
   "managed": {
     "bindings": [
+      "AI",
+      "AI_LIMITER",
       "AUTH_LIMITER",
       "BUCKET",
       "DB",
@@ -14,6 +16,8 @@
       "UPLOAD_LIMITER"
     ],
     "vars": [
+      "AI_GATEWAY_ID",
+      "AI_MODEL",
       "ANALYTICS_PROVIDER",
       "APP_URL",
       "EMAIL_FROM",

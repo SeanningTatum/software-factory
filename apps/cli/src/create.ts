@@ -34,6 +34,7 @@ import {
   provision,
   readiness,
   typedSettings,
+  wantsGateway,
 } from "./setup.ts";
 import { VERSION } from "./version.ts";
 import { askPlan, type CreateArgs, cancelled } from "./wizard.ts";
@@ -233,6 +234,16 @@ const offerCloudflare = async (
     p.log.warn(`Not logged in to Cloudflare: run \`wrangler login\`. ${SETUP_LATER}`);
     return undefined;
   }
+  // Before anything is made: a login can't create an AI Gateway, and the shell's token already can.
+  const gatewayToken =
+    wantsGateway(plan.targetDir) && !process.env.CLOUDFLARE_API_TOKEN
+      ? cancelled(
+          await p.password({
+            message:
+              "Cloudflare API token with Account → AI Gateway → Edit, to create this project's AI Gateway (leave empty to use the gateway named default)",
+          }),
+        ) || undefined
+      : undefined;
   const blanks = blankSettings(plan.targetDir, features);
   const urls: Partial<Record<EnvName, string>> = {};
   try {
@@ -243,6 +254,7 @@ const offerCloudflare = async (
       await provision(plan.targetDir, wrangler, {
         envs: [env],
         vars: typed.vars,
+        gatewayToken,
         secretValue: async (key) => typed.secrets[key],
         log: (line) => p.log.step(line),
       });

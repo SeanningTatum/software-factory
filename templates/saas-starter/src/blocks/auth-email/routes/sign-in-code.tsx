@@ -1,7 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import type { Confirmation } from "#/blocks/auth-email/components/code.machine.ts";
 import { CodeForm } from "#/blocks/auth-email/components/code-form.tsx";
-import { codeClient, orReject } from "#/blocks/auth-email/lib/code-client.ts";
+import { codeSignIn } from "#/blocks/auth-email/lib/code-client.ts";
 import {
   Card,
   CardContent,
@@ -11,11 +10,6 @@ import {
 } from "#/blocks/ui/components/card.tsx";
 
 export const Route = createFileRoute("/sign-in-code")({ component: SignInCode });
-
-const request = (email: string) =>
-  orReject(codeClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" }));
-const confirm = ({ email, code }: Confirmation) =>
-  orReject(codeClient.signIn.emailOtp({ email, otp: code }));
 
 function SignInCode() {
   const router = useRouter();
@@ -28,7 +22,12 @@ function SignInCode() {
           <CardDescription>We'll email you a code; no password needed.</CardDescription>
         </CardHeader>
         <CardContent>
-          <CodeForm confirmLabel="Sign in" request={request} confirm={confirm} onDone={done} />
+          <CodeForm
+            confirmLabel="Sign in"
+            request={codeSignIn.request}
+            confirm={codeSignIn.confirm}
+            onDone={done}
+          />
         </CardContent>
       </Card>
     </main>

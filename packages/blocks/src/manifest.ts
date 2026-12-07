@@ -53,6 +53,14 @@ const SendEmailBinding = Schema.Struct({
   binding: Schema.String,
 });
 
+/** Workers AI. Wrangler takes one, so one block may declare it. */
+const AiBinding = Schema.Struct({
+  type: Schema.Literal("ai"),
+  binding: Schema.String,
+  /** An AI Gateway `setup` creates under `name`, whose id it records in the var named `var`. */
+  gateway: Schema.optionalKey(Schema.Struct({ name: Schema.String, var: Schema.String })),
+});
+
 export const Binding = Schema.Union([
   D1Binding,
   KvBinding,
@@ -61,6 +69,7 @@ export const Binding = Schema.Union([
   RateLimitBinding,
   AnalyticsEngineBinding,
   SendEmailBinding,
+  AiBinding,
 ]);
 export type Binding = typeof Binding.Type;
 

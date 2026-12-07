@@ -74,6 +74,18 @@ describe("feature-layout", () => {
     ]);
   });
 
+  test("keeps hooks in hooks/, tests and all", () => {
+    expect(
+      layout(
+        kv({
+          "src/features/kv/hooks/use-cache.ts": "",
+          "src/features/kv/hooks/use-cache.test.ts": "",
+          "src/features/kv/components/use-key.ts": "",
+        }),
+      ),
+    ).toEqual(["src/features/kv/components/use-key.ts: use-*.ts files go only in hooks/."]);
+  });
+
   test("requires feature.json and TIMELINE.md in every feature", () => {
     const root = project({ "src/features/db/api/database.ts": "" });
     expect(layout(root)).toEqual([

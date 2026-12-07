@@ -8,7 +8,7 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
   headers and the page shell. It imports only itself, `src/gen/` and required features and modules.
 - A block is something the factory ships; a feature is yours. Both have the same shape.
   - `src/blocks/<name>/` is a block: `db`, `kv`, `email`, `email-templates`, `observability`, `analytics`, `ui`, `consent`, `auth`,
-    `billing`, `uploads`, `workflows`.
+    `billing`, `uploads`, `ai`, `workflows`.
   - `src/blocks/shared/`: pure helpers two or more of them use, flat `.ts` files with tests,
     no `feature.json`, services, layers or React (rule `shared-lib`). It imports only `src/app`.
   - `src/features/<name>/` is a feature: `home` and `onboarding`, and the ones you add.
@@ -17,12 +17,14 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
   nothing else. `software-factory-lint` (rule `feature-layout`) allows only this vocabulary inside a
   feature; make only the folders it needs:
   - folders: `api/` (server functions and services), `routes/` (file routes, served from the URL
-    root), `components/` (React, with UI machines beside them), `machines/` (lifecycle machines),
+    root), `components/` (React, with UI machines beside them), `hooks/` (`use-*.ts` hooks; one most
+    features would use starts in `src/blocks/ui/hooks/`), `machines/` (lifecycle machines),
     `lib/` (pure helpers), `e2e/` (Playwright specs);
   - top-level files: `feature.json`, `TIMELINE.md`, `constants.ts`, `schema.ts`, `events.ts`,
     `errors.ts`, `layer.ts`, `nav.ts`, `viewer.ts`, `auth-plugins.ts`, `workflows.ts`, each with an
     optional sibling `*.test.ts`;
-  - `*.machine.ts` only in `components/` or `machines/`, `*.spec.ts` only in `e2e/`;
+  - `*.machine.ts` only in `components/` or `machines/`, `use-*.ts` only in `hooks/`, `*.spec.ts`
+    only in `e2e/`;
   - every feature has `feature.json` and `TIMELINE.md`. To change the list, edit `featureLayout`.
 - `"required": true` ones can't be removed: `observability`, `analytics`, `ui`, `consent`, `home`.
 - Imports (`software-factory-blocks check`): a block or feature imports the kernel, `src/gen/`,
@@ -69,7 +71,8 @@ Every rule here is checked by `bun run check`. If a check and this file disagree
 - Every flow a user can see, and every lifecycle, is an XState machine in a tested `*.machine.ts`;
   UI ones sit in `components/` with `e2e/<name>.paths.spec.ts`. Code beside a machine derives its
   event types (`derived-machine-types`). A `.tsx` holds one component, no class, no inline handler
-  (`one-component-per-file`, `class-placement`, `no-inline-handler`).
+  and no helper, hook or actor beside the component: those get a tested `.ts` of their own
+  (`one-component-per-file`, `class-placement`, `no-inline-handler`, `no-component-helper`).
 - New user-visible outcomes get an analytics event in the feature's `events.ts`, which also exports
   `metric`, its success measure and the events behind it (a test checks both); no personal data.
 - Every source file in `src/app`, `src/blocks` and `src/features` has a sibling `*.test.ts` unless `software-factory-lint.json`

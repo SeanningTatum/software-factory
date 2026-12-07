@@ -259,6 +259,39 @@ export const oneComponentPerFile: Rule = {
   },
 };
 
+const holdsFunction = (node: ts.Node): boolean =>
+  ts.isFunctionLike(node) || ts.forEachChild(node, holdsFunction) === true;
+
+/** What a top-level statement declares, for the message: `send`, or its first words. */
+const declared = (s: ts.Statement, source: ts.SourceFile) => {
+  if (ts.isFunctionDeclaration(s) && s.name) return s.name.text;
+  const first = ts.isVariableStatement(s) ? s.declarationList.declarations[0]?.name : undefined;
+  return first && ts.isIdentifier(first) ? first.text : s.getText(source).slice(0, 24);
+};
+
+export const noComponentHelper: Rule = {
+  id: "no-component-helper",
+  description:
+    "Beside its component a .tsx file holds only imports, types, plain data and a route's Route: a helper, hook or actor gets a tested file of its own.",
+  check: ({ file, source }) => {
+    if (!file.endsWith(".tsx")) return [];
+    const components = new Set(componentsOf(source).map((c) => c.name));
+    if (components.size === 0) return [];
+    return source.statements.flatMap((s) => {
+      const name = declared(s, source);
+      if (components.has(name) || name === "Route" || !holdsFunction(s)) return [];
+      if (ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)) return [];
+      if (ts.isModuleDeclaration(s)) return []; // `declare global` / `declare module` hold types only
+      return [
+        {
+          line: lineOf(source, s),
+          message: `${name} holds a function beside the component; move it to a .ts file of its own (lib/ for a helper, beside the machine for an actor) and test it there`,
+        },
+      ];
+    });
+  },
+};
+
 const isClass = (n: ts.Node) => ts.isClassDeclaration(n) || ts.isClassExpression(n);
 
 const insideFunction = (node: ts.Node): boolean => {

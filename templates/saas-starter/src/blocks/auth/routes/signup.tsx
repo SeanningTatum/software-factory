@@ -1,11 +1,10 @@
-// software-factory-lint allow comments
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useRef } from "react";
 import { navFor } from "#/app/nav.ts";
 import { getSiteKey } from "#/blocks/auth/api/guard.ts";
 import type { Credentials } from "#/blocks/auth/components/credentials.machine.ts";
 import { CredentialsForm } from "#/blocks/auth/components/credentials-form.tsx";
-import { authClient } from "#/blocks/auth/lib/auth-client.ts";
+import { signUp } from "#/blocks/auth/lib/credentials-client.ts";
 import { toVerify } from "#/blocks/auth/lib/redirect.ts";
 import {
   Card,
@@ -19,16 +18,6 @@ export const Route = createFileRoute("/signup")({
   loader: () => getSiteKey(),
   component: SignUp,
 });
-
-const signUp = async ({ email, password, name, captcha }: Credentials) => {
-  const { data, error } = await authClient.signUp.email(
-    { email, password, name: name ?? "" },
-    captcha ? { headers: { "x-captcha-response": captcha } } : undefined,
-  );
-  if (error) return Promise.reject(new Error(error.message ?? "Sign-up failed"));
-  // No session yet: with auth-email on, the address must be verified by code first.
-  return data.token ? undefined : email;
-};
 
 function SignUp() {
   const router = useRouter();

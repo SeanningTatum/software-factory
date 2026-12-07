@@ -6,6 +6,7 @@
   "packageManager": "bun@1.4.4",
   "scripts": {
     "dev": "vite dev --port 3000",
+    "dev:remote": "REMOTE_BINDINGS=1 vite dev --port 3000",
     "build": "vite build",
     "preview": "vite build && vite preview",
     "deploy": "vite build && wrangler deploy",
