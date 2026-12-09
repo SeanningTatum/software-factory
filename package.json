@@ -24,11 +24,11 @@
     "promote": "sh scripts/promote.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@changesets/cli": "^3.1.0",
     "@seanningtatum/software-factory-biome-config": "workspace:*",
     "husky": "^9.1.7",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2"
   },
   "overrides": {
