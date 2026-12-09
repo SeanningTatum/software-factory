@@ -38,7 +38,7 @@
     "@types/bun": "latest",
     "citty": "^0.2.2",
     "picocolors": "^1.1.1",
-    "xstate": "5.33.4",
+    "xstate": "5.33.5",
     "@seanningtatum/software-factory-lint": "workspace:*"
   }
 }
