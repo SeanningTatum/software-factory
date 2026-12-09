@@ -1,5 +1,16 @@
 # @seanningtatum/software-factory-lint
 
+## 0.5.0
+
+### Minor Changes
+
+- 6e6b997: A new rule, `no-component-helper`: beside its component a `.tsx` file may hold only imports, types, plain data and a route's `Route`. A helper, hook or actor moves to a `.ts` file of its own, where the test map asks for a test. A feature may now have a `hooks/` folder, and `use-*.ts` files go only there; a hook most features would use goes in the `ui` block's. The template's own components and hooks follow both.
+- 55a9fb9: Shipped blocks now live flat in `src/blocks/<name>/`, with shared helpers in `src/blocks/shared/`; the `core/` group and its one-kind rule are gone. `src/features/` holds a project's own features, starting with `home` and the optional `onboarding`. Nothing in `src/blocks/` may import from `src/features/`. The `workflows` block is now only the pieces a workflow is built from. An existing project moves its folders to match and rewrites its `#/features/` imports.
+
+### Patch Changes
+
+- a10ee5d: `no-process-env` now sees `process` through a default or namespace import of `node:process` and through `const alias = process`. `no-run-effect` sees `Effect["runPromise"]`. `derived-machine-types` sees an `interface` with a `type: "…"` member. The machine check refuses an initial state that starts an actor with `spawnChild` in its entry.
+
 ## 0.4.0
 
 ### Minor Changes
