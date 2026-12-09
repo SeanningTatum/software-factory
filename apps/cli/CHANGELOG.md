@@ -1,5 +1,19 @@
 # @seanningtatum/create-software-factory
 
+## 0.5.0
+
+### Minor Changes
+
+- 6e6b997: A new optional `ai` block: Workers AI behind an Effect `Ai` service, every call sent through an AI Gateway, a rate-limited `/api/ai/chat` and a sample `/chat` page. A `feature.json` may now declare an `ai` binding, and `setup` creates the AI Gateway it names for each environment. `bun run dev` leaves remote bindings off; `bun run dev:remote` turns them on.
+- 55a9fb9: Shipped blocks now live flat in `src/blocks/<name>/`, with shared helpers in `src/blocks/shared/`; the `core/` group and its one-kind rule are gone. `src/features/` holds a project's own features, starting with `home` and the optional `onboarding`. Nothing in `src/blocks/` may import from `src/features/`. The `workflows` block is now only the pieces a workflow is built from. An existing project moves its folders to match and rewrites its `#/features/` imports.
+
+### Patch Changes
+
+- a10ee5d: `add` gives each new rate limiter its own id even when it fails partway, `remove` checks every name before deleting any, `harness sync` refuses a CLI that ships no harness, and `github` reports a missing Cloudflare account instead of aborting when packages are not installed.
+- 65aba41: The template overrides `undici`, `domutils`, `node-fetch` and drizzle-kit's old esbuild loader to versions without known vulnerabilities.
+- 6e6b997: A new rule, `no-component-helper`: beside its component a `.tsx` file may hold only imports, types, plain data and a route's `Route`. A helper, hook or actor moves to a `.ts` file of its own, where the test map asks for a test. A feature may now have a `hooks/` folder, and `use-*.ts` files go only there; a hook most features would use goes in the `ui` block's. The template's own components and hooks follow both.
+- a10ee5d: The template honours a visitor's "no" on the events endpoint and after consent is withdrawn, rate limits every email-code route, checks the upload limit before reading the file, scrubs prefixed secret names from logs, warns when the rate limiter fails open, fails an onboarding step whose analytics event could not be sent, and refuses a malformed upload cursor with a 400.
+
 ## 0.4.0
 
 ### Minor Changes
