@@ -45,7 +45,7 @@ jobs:
           package-manager-cache: false # no cache restored into the job that holds NPM_TOKEN
       - name: Open or refresh the version pull request
         if: ${{ github.ref_name == 'staging' }}
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         # The title lands on staging as a commit, so it must pass title.yml.
         with:
           commit-message: "chore(release): version packages"
@@ -58,7 +58,7 @@ jobs:
       # production: promote.sh refuses to promote until the one into staging is merged.
       - name: Publish
         if: ${{ github.ref_name == 'production' }}
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           publish-script: bun run changeset publish
         env:
