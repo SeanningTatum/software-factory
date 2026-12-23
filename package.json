@@ -24,12 +24,12 @@
     "promote": "sh scripts/promote.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@changesets/cli": "^3.1.0",
+    "@biomejs/biome": "2.6.11",
+    "@changesets/cli": "^3.2.0",
     "@seanningtatum/software-factory-biome-config": "workspace:*",
     "husky": "^9.1.7",
-    "turbo": "^2.11.13",
-    "typescript": "^7.0.2"
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0",
